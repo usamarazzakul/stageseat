@@ -15,20 +15,10 @@ import 'payment_gateway_screen.dart';
 
 /// Supported local mock payment methods (zero real network or charges).
 enum MockPaymentMethod {
-  bkash('bKash', 'Mobile wallet · Demo gateway', '017XX-XXXXXX', '01711000000'),
-  nagad('Nagad', 'Mobile wallet · Demo gateway', '018XX-XXXXXX', '01811000000'),
-  rocket(
-    'Rocket',
-    'Mobile banking · Demo gateway',
-    '019XX-XXXXXX',
-    '01911000000',
-  ),
-  card(
-    'Card',
-    'Visa / Mastercard · Demo gateway',
-    '•••• •••• •••• 4242',
-    '4242424242424242',
-  );
+  bkash('bKash', 'Mobile wallet', '017XX-XXXXXX', '01711000000'),
+  nagad('Nagad', 'Mobile wallet', '018XX-XXXXXX', '01811000000'),
+  rocket('Rocket', 'Mobile banking', '019XX-XXXXXX', '01911000000'),
+  card('Card', 'Visa / Mastercard', '•••• •••• •••• 4242', '4242424242424242');
 
   const MockPaymentMethod(
     this.label,
@@ -50,8 +40,7 @@ enum MockPaymentMethod {
   };
 }
 
-/// Payment method selector shown after confirming booking details.
-/// Opens [PaymentGatewayScreen] for the selected mock wallet/card interface.
+/// Clean hairline-divided payment method selector shown after Checkout.
 final class PaymentScreen extends ConsumerStatefulWidget {
   const PaymentScreen({super.key});
 
@@ -62,11 +51,19 @@ final class PaymentScreen extends ConsumerStatefulWidget {
 class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   MockPaymentMethod _selected = MockPaymentMethod.bkash;
 
+  Color _dotColor(StageColors c, MockPaymentMethod m) => switch (m) {
+    MockPaymentMethod.bkash => c.payBkash,
+    MockPaymentMethod.nagad => c.payNagad,
+    MockPaymentMethod.rocket => c.payRocket,
+    MockPaymentMethod.card => c.lineInteractive,
+  };
+
   @override
   Widget build(BuildContext context) {
     final c = StageColors.of(context);
     final s = StageShapes.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final hairline = StageShapes.hairlineWidth(context);
     final summary = ref.watch(pricingProvider);
 
     return Scaffold(
@@ -86,21 +83,62 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _DemoNoticeBanner(color: c.info),
-                        SizedBox(height: s.space20),
-                        _AmountCard(
-                          seatCount: summary.seatCount,
-                          totalBdt: summary.totalBdt,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Amount due',
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: c.inkSecondary,
+                              ),
+                            ),
+                            Text(
+                              '${summary.seatCount} '
+                              '${summary.seatCount == 1 ? 'seat' : 'seats'}',
+                              style: StageTypography.tabular(
+                                textTheme.labelMedium?.copyWith(
+                                  color: c.inkMuted,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        SizedBox(height: s.space24),
+                        SizedBox(height: s.space4),
                         Text(
-                          'Choose payment method',
-                          style: textTheme.titleMedium,
+                          StageFormatters.bdt(summary.totalBdt),
+                          style: StageTypography.tabular(
+                            textTheme.displaySmall?.copyWith(color: c.inkPrimary),
+                          ),
                         ),
                         SizedBox(height: s.space12),
+                        Row(
+                          children: [
+                            ExcludeSemantics(
+                              child: Icon(
+                                Icons.info_outline,
+                                size: 16,
+                                color: c.info,
+                              ),
+                            ),
+                            SizedBox(width: s.space8),
+                            Expanded(
+                              child: Text(
+                                'Demo checkout — no real charge is made.',
+                                style: textTheme.labelMedium?.copyWith(
+                                  color: c.inkSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: s.space24),
+                        Text('Method', style: textTheme.labelMedium?.copyWith(color: c.inkMuted)),
+                        SizedBox(height: s.space8),
+                        Divider(height: hairline, color: c.lineDecorative),
                         for (final method in MockPaymentMethod.values) ...[
-                          _PaymentMethodTile(
+                          _PaymentRow(
                             method: method,
+                            swatch: _dotColor(c, method),
                             selected: _selected == method,
                             onTap: () {
                               setState(() => _selected = method);
@@ -110,39 +148,48 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                               );
                             },
                           ),
-                          SizedBox(height: s.space8),
+                          Divider(height: hairline, color: c.lineDecorative),
                         ],
                       ],
                     ),
                   ),
                 ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    s.space24,
-                    s.space12,
-                    s.space24,
-                    s.space20,
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: c.surfaceBase,
+                    border: Border(
+                      top: BorderSide(color: c.lineDecorative, width: hairline),
+                    ),
                   ),
-                  child: FilledButton(
-                    onPressed: summary.seatCount > 0
-                        ? () {
-                            HapticTheme.of(context).fire(
-                              StageHapticEvent.select,
-                              enabled: ref.read(hapticsEnabledProvider),
-                            );
-                            unawaited(
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) =>
-                                      PaymentGatewayScreen(method: _selected),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      s.space24,
+                      s.space12,
+                      s.space24,
+                      s.space16,
+                    ),
+                    child: FilledButton(
+                      onPressed: summary.seatCount > 0
+                          ? () {
+                              HapticTheme.of(context).fire(
+                                StageHapticEvent.select,
+                                enabled: ref.read(hapticsEnabledProvider),
+                              );
+                              unawaited(
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => PaymentGatewayScreen(
+                                      method: _selected,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            );
-                          }
-                        : null,
-                    child: Text(
-                      'Continue with ${_selected.label} · '
-                      '${StageFormatters.bdt(summary.totalBdt)}',
+                              );
+                            }
+                          : null,
+                      child: Text(
+                        'Continue with ${_selected.label} · '
+                        '${StageFormatters.bdt(summary.totalBdt)}',
+                      ),
                     ),
                   ),
                 ),
@@ -155,89 +202,16 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   }
 }
 
-class _DemoNoticeBanner extends StatelessWidget {
-  const _DemoNoticeBanner({required this.color});
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = StageColors.of(context);
-    final s = StageShapes.of(context);
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: c.surfaceRaised,
-        shape: s.innerShape(side: BorderSide(color: color)),
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(s.space12),
-        child: Row(
-          children: [
-            ExcludeSemantics(
-              child: Icon(Icons.info_outline, color: color, size: 20),
-            ),
-            SizedBox(width: s.space8),
-            Expanded(
-              child: Text(
-                'Demo payment flow — no real charge or external transfer.',
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: c.inkPrimary,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AmountCard extends StatelessWidget {
-  const _AmountCard({required this.seatCount, required this.totalBdt});
-  final int seatCount;
-  final int totalBdt;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = StageColors.of(context);
-    final s = StageShapes.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: c.surfaceBase,
-        shape: s.cardShape(side: BorderSide(color: c.lineDecorative)),
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(s.space16),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Amount due ($seatCount ${seatCount == 1 ? 'seat' : 'seats'})',
-              style: StageTypography.tabular(
-                textTheme.bodyMedium?.copyWith(color: c.inkSecondary),
-              ),
-            ),
-            Text(
-              StageFormatters.bdt(totalBdt),
-              style: StageTypography.tabular(
-                textTheme.headlineSmall?.copyWith(color: c.accentText),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PaymentMethodTile extends StatelessWidget {
-  const _PaymentMethodTile({
+class _PaymentRow extends StatelessWidget {
+  const _PaymentRow({
     required this.method,
+    required this.swatch,
     required this.selected,
     required this.onTap,
   });
 
   final MockPaymentMethod method;
+  final Color swatch;
   final bool selected;
   final VoidCallback onTap;
 
@@ -252,29 +226,34 @@ class _PaymentMethodTile extends StatelessWidget {
       label: '${method.label}, ${method.subtitle}',
       child: InkWell(
         onTap: onTap,
-        customBorder: s.innerShape(),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: AppConstants.minTouchTarget,
-          ),
-          child: ExcludeSemantics(
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                color: selected ? c.surfaceRaised : c.surfaceBase,
-                shape: s.innerShape(
-                  side: BorderSide(
-                    color: selected ? c.accent : c.lineInteractive,
-                    width: selected ? 1.5 : 1.0,
-                  ),
-                ),
-              ),
+        child: ColoredBox(
+          color: selected ? c.surfaceBase : Colors.transparent,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppConstants.minTouchTarget,
+            ),
+            child: ExcludeSemantics(
               child: Padding(
-                padding: EdgeInsets.all(s.space12),
+                padding: EdgeInsets.symmetric(
+                  horizontal: s.space8,
+                  vertical: s.space12,
+                ),
                 child: Row(
                   children: [
-                    Icon(
-                      method.icon,
-                      color: selected ? c.accentText : c.inkSecondary,
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: swatch,
+                        borderRadius: s.chipBorderRadius,
+                      ),
+                      child: SizedBox(
+                        width: 36,
+                        height: 36,
+                        child: Icon(
+                          method.icon,
+                          color: c.inkPrimary,
+                          size: 18,
+                        ),
+                      ),
                     ),
                     SizedBox(width: s.space12),
                     Expanded(
@@ -298,9 +277,10 @@ class _PaymentMethodTile extends StatelessWidget {
                     ),
                     Icon(
                       selected
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_off,
-                      color: selected ? c.accent : c.inkMuted,
+                          ? Icons.check_circle_rounded
+                          : Icons.circle_outlined,
+                      color: selected ? c.accent : c.lineInteractive,
+                      size: 22,
                     ),
                   ],
                 ),

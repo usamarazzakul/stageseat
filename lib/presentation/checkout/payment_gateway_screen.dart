@@ -18,9 +18,8 @@ import 'checkout_screen.dart';
 import 'payment_screen.dart';
 import 'ticket_screen.dart';
 
-/// Step-based mock payment gateway screen simulating bKash / Nagad / Rocket /
-/// Card confirmation (Account -> Demo PIN -> Atomic booking -> Ticket).
-/// Strictly local with zero network calls or real charges.
+/// Refined 2-step mock gateway (Account -> Demo PIN -> Atomic booking) styled
+/// cleanly without clipped boxes or heavy borders.
 final class PaymentGatewayScreen extends ConsumerStatefulWidget {
   const PaymentGatewayScreen({required this.method, super.key});
 
@@ -34,7 +33,7 @@ final class PaymentGatewayScreen extends ConsumerStatefulWidget {
 class _PaymentGatewayScreenState extends ConsumerState<PaymentGatewayScreen> {
   final TextEditingController _accountCtrl = TextEditingController();
   final TextEditingController _pinCtrl = TextEditingController();
-  int _step = 0; // 0 = account entry, 1 = demo PIN confirmation
+  int _step = 0;
   String? _error;
 
   @override
@@ -90,6 +89,7 @@ class _PaymentGatewayScreenState extends ConsumerState<PaymentGatewayScreen> {
     final c = StageColors.of(context);
     final s = StageShapes.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final hairline = StageShapes.hairlineWidth(context);
     final summary = ref.watch(pricingProvider);
     final checkout = ref.watch(checkoutProvider);
     final headerBg = _headerColor(c);
@@ -122,7 +122,11 @@ class _PaymentGatewayScreenState extends ConsumerState<PaymentGatewayScreen> {
     return PopScope(
       canPop: !checkout.isConfirming,
       child: Scaffold(
-        appBar: AppBar(title: Text('${widget.method.label} · Demo')),
+        appBar: AppBar(
+          backgroundColor: headerBg,
+          foregroundColor: c.inkPrimary,
+          title: Text(widget.method.label),
+        ),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -132,160 +136,163 @@ class _PaymentGatewayScreenState extends ConsumerState<PaymentGatewayScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  ColoredBox(
+                    color: headerBg,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        s.space24,
+                        s.space4,
+                        s.space24,
+                        s.space20,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Demo gateway',
+                            style: textTheme.labelMedium?.copyWith(
+                              color: c.inkPrimary,
+                            ),
+                          ),
+                          Text(
+                            StageFormatters.bdt(summary.totalBdt),
+                            style: StageTypography.tabular(
+                              textTheme.headlineSmall?.copyWith(
+                                color: c.inkPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                   Expanded(
                     child: SingleChildScrollView(
                       padding: EdgeInsets.all(s.space24),
-                      child: DecoratedBox(
-                        decoration: ShapeDecoration(
-                          color: c.surfaceBase,
-                          shape: s.cardShape(
-                            side: BorderSide(color: c.lineInteractive),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: headerBg,
-                                borderRadius: BorderRadius.vertical(
-                                  top: s.outerBorderRadius.topLeft,
-                                ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              const _StepDot(active: true, label: '1 · Account'),
+                              SizedBox(width: s.space12),
+                              _StepDot(
+                                active: _step == 1,
+                                label: '2 · Demo PIN',
                               ),
-                              child: Padding(
-                                padding: EdgeInsets.all(s.space20),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      widget.method.icon,
-                                      color: c.inkPrimary,
-                                      size: 28,
-                                    ),
-                                    SizedBox(width: s.space12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            widget.method.label,
-                                            style: textTheme.headlineSmall
-                                                ?.copyWith(color: c.inkPrimary),
-                                          ),
-                                          Text(
-                                            'StageSeat Demo Gateway',
-                                            style: textTheme.labelMedium
-                                                ?.copyWith(color: c.inkPrimary),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Text(
-                                      StageFormatters.bdt(summary.totalBdt),
-                                      style: StageTypography.tabular(
-                                        textTheme.titleMedium?.copyWith(
-                                          color: c.inkPrimary,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                            ],
+                          ),
+                          SizedBox(height: s.space24),
+                          Text(
+                            _step == 0
+                                ? (widget.method == MockPaymentMethod.card
+                                      ? 'Demo card number'
+                                      : '${widget.method.label} wallet number')
+                                : 'Enter 4-digit demo PIN',
+                            style: textTheme.headlineSmall,
+                          ),
+                          SizedBox(height: s.space8),
+                          Text(
+                            'Demo only — never enter real account details or PIN.',
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: c.inkMuted,
+                            ),
+                          ),
+                          SizedBox(height: s.space24),
+                          TextField(
+                            key: ValueKey<int>(_step),
+                            controller: _step == 0 ? _accountCtrl : _pinCtrl,
+                            enabled: !checkout.isConfirming,
+                            obscureText: _step == 1,
+                            keyboardType: TextInputType.number,
+                            style: StageTypography.tabular(
+                              textTheme.headlineSmall?.copyWith(
+                                color: c.inkPrimary,
+                                letterSpacing: _step == 1 ? 8 : 0.5,
                               ),
                             ),
-                            Padding(
-                              padding: EdgeInsets.all(s.space20),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Text(
-                                    'Demo only — do not enter real account details or PIN.',
-                                    style: textTheme.labelMedium?.copyWith(
-                                      color: c.info,
-                                    ),
-                                  ),
-                                  SizedBox(height: s.space20),
-                                  Text(
-                                    _step == 0
-                                        ? (widget.method ==
-                                                  MockPaymentMethod.card
-                                              ? 'Enter demo card number'
-                                              : 'Your ${widget.method.label} account number')
-                                        : 'Enter 4-digit demo PIN',
-                                    style: textTheme.titleMedium,
-                                  ),
-                                  SizedBox(height: s.space8),
-                                  TextField(
-                                    key: ValueKey<int>(_step),
-                                    controller: _step == 0
-                                        ? _accountCtrl
-                                        : _pinCtrl,
-                                    enabled: !checkout.isConfirming,
-                                    obscureText: _step == 1,
-                                    keyboardType: TextInputType.number,
-                                    inputFormatters: _step == 1
-                                        ? [
-                                            FilteringTextInputFormatter
-                                                .digitsOnly,
-                                            LengthLimitingTextInputFormatter(4),
-                                          ]
-                                        : null,
-                                    decoration: InputDecoration(
-                                      hintText: _step == 0
-                                          ? widget.method.placeholder
-                                          : '1234',
-                                      border: OutlineInputBorder(
-                                        borderRadius: s.innerBorderRadius,
-                                      ),
-                                    ),
-                                  ),
-                                  if (_error != null) ...[
-                                    SizedBox(height: s.space8),
-                                    Text(
-                                      _error!,
-                                      style: textTheme.labelMedium?.copyWith(
-                                        color: c.danger,
-                                      ),
-                                    ),
-                                  ],
-                                  SizedBox(height: s.space20),
-                                  Row(
-                                    children: [
-                                      if (_step == 1) ...[
-                                        Expanded(
-                                          child: OutlinedButton(
-                                            onPressed: checkout.isConfirming
-                                                ? null
-                                                : () => setState(() {
-                                                    _step = 0;
-                                                    _error = null;
-                                                  }),
-                                            child: const Text('Back'),
-                                          ),
-                                        ),
-                                        SizedBox(width: s.space8),
-                                      ],
-                                      Expanded(
-                                        flex: 2,
-                                        child: FilledButton(
-                                          onPressed: checkout.isConfirming
-                                              ? null
-                                              : _advanceOrPay,
-                                          child: checkout.isConfirming
-                                              ? const Text('Confirming…')
-                                              : Text(
-                                                  _step == 0
-                                                      ? 'Proceed'
-                                                      : 'Confirm payment',
-                                                ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                            inputFormatters: _step == 1
+                                ? [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                    LengthLimitingTextInputFormatter(4),
+                                  ]
+                                : null,
+                            decoration: InputDecoration(
+                              filled: true,
+                              fillColor: c.surfaceBase,
+                              hintText: _step == 0
+                                  ? widget.method.placeholder
+                                  : '1234',
+                              border: UnderlineInputBorder(
+                                borderSide: BorderSide(color: c.lineInteractive),
+                              ),
+                              enabledBorder: UnderlineInputBorder(
+                                borderSide: BorderSide(color: c.lineInteractive),
+                              ),
+                              focusedBorder: UnderlineInputBorder(
+                                borderSide: BorderSide(color: c.accent, width: 2),
+                              ),
+                            ),
+                          ),
+                          if (_error != null) ...[
+                            SizedBox(height: s.space8),
+                            Text(
+                              _error!,
+                              style: textTheme.labelMedium?.copyWith(
+                                color: c.danger,
                               ),
                             ),
                           ],
-                        ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: c.surfaceBase,
+                      border: Border(
+                        top: BorderSide(color: c.lineDecorative, width: hairline),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        s.space24,
+                        s.space12,
+                        s.space24,
+                        s.space16,
+                      ),
+                      child: Row(
+                        children: [
+                          if (_step == 1) ...[
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: checkout.isConfirming
+                                    ? null
+                                    : () => setState(() {
+                                        _step = 0;
+                                        _error = null;
+                                      }),
+                                child: const Text('Back'),
+                              ),
+                            ),
+                            SizedBox(width: s.space12),
+                          ],
+                          Expanded(
+                            flex: 2,
+                            child: FilledButton(
+                              onPressed: checkout.isConfirming
+                                  ? null
+                                  : _advanceOrPay,
+                              child: checkout.isConfirming
+                                  ? const Text('Confirming…')
+                                  : Text(
+                                      _step == 0
+                                          ? 'Continue'
+                                          : 'Confirm payment',
+                                    ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -333,5 +340,38 @@ class _PaymentGatewayScreenState extends ConsumerState<PaymentGatewayScreen> {
     if (outcome is ConfirmBack) {
       nav.popUntil((r) => r.isFirst || r.settings.name == 'seat-map');
     }
+  }
+}
+
+class _StepDot extends StatelessWidget {
+  const _StepDot({required this.active, required this.label});
+
+  final bool active;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = StageColors.of(context);
+    final s = StageShapes.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: active ? c.accent : c.lineInteractive,
+            shape: BoxShape.circle,
+          ),
+          child: const SizedBox(width: 8, height: 8),
+        ),
+        SizedBox(width: s.space8),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: active ? c.inkPrimary : c.inkMuted,
+            fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+          ),
+        ),
+      ],
+    );
   }
 }

@@ -12,14 +12,15 @@ import '../../domain/saved_ticket.dart';
 import '../checkout/ticket_screen.dart';
 import '../state/saved_tickets_provider.dart';
 
-/// Displays all locally persisted booking receipts so users can reopen QR codes
-/// or download any receipt as a PNG image later.
+/// Clean hairline-divided receipt archive (zero stacked box clutter).
 final class MyTicketsScreen extends ConsumerWidget {
   const MyTicketsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final c = StageColors.of(context);
     final s = StageShapes.of(context);
+    final hairline = StageShapes.hairlineWidth(context);
     final ticketsAsync = ref.watch(savedTicketsProvider);
 
     return Scaffold(
@@ -42,22 +43,44 @@ final class MyTicketsScreen extends ConsumerWidget {
                 if (tickets.isEmpty) {
                   return Center(
                     child: Padding(
-                      padding: EdgeInsets.all(s.space24),
-                      child: Text(
-                        'No saved tickets yet.\nBook seats to save receipts here.',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium,
+                      padding: EdgeInsets.all(s.space32),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.receipt_long_outlined,
+                            size: 36,
+                            color: c.inkMuted,
+                          ),
+                          SizedBox(height: s.space12),
+                          Text(
+                            'No saved tickets yet',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          SizedBox(height: s.space4),
+                          Text(
+                            'Confirmed bookings appear here with their QR code and PNG export.',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: c.inkMuted),
+                          ),
+                        ],
                       ),
                     ),
                   );
                 }
                 return ListView.separated(
-                  padding: EdgeInsets.all(s.space16),
+                  padding: EdgeInsets.symmetric(vertical: s.space8),
                   itemCount: tickets.length,
-                  separatorBuilder: (_, _) => SizedBox(height: s.space12),
+                  separatorBuilder: (_, _) => Divider(
+                    height: hairline,
+                    indent: s.space24,
+                    endIndent: s.space24,
+                    color: c.lineDecorative,
+                  ),
                   itemBuilder: (context, index) {
                     final ticket = tickets[index];
-                    return _SavedTicketTile(
+                    return _SavedTicketRow(
                       ticket: ticket,
                       onTap: () => unawaited(
                         Navigator.of(context).push(
@@ -79,8 +102,8 @@ final class MyTicketsScreen extends ConsumerWidget {
   }
 }
 
-class _SavedTicketTile extends StatelessWidget {
-  const _SavedTicketTile({required this.ticket, required this.onTap});
+class _SavedTicketRow extends StatelessWidget {
+  const _SavedTicketRow({required this.ticket, required this.onTap});
 
   final SavedTicket ticket;
   final VoidCallback onTap;
@@ -97,50 +120,44 @@ class _SavedTicketTile extends StatelessWidget {
           '${ticket.bookingCode}, ${ticket.seats.length} seats',
       child: InkWell(
         onTap: onTap,
-        customBorder: s.cardShape(),
         child: ExcludeSemantics(
-          child: DecoratedBox(
-            decoration: ShapeDecoration(
-              color: c.surfaceBase,
-              shape: s.cardShape(side: BorderSide(color: c.lineInteractive)),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: s.space24,
+              vertical: s.space16,
             ),
-            child: Padding(
-              padding: EdgeInsets.all(s.space16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          StageFormatters.cleanDisplayTitle(ticket.eventName),
-                          style: textTheme.titleMedium,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        StageFormatters.cleanDisplayTitle(ticket.eventName),
+                        style: textTheme.titleMedium,
+                      ),
+                      SizedBox(height: s.space4),
+                      Text(
+                        '${ticket.bookingCode} · ${ticket.seats.length} '
+                        '${ticket.seats.length == 1 ? 'seat' : 'seats'}'
+                        '${ticket.paymentMethodLabel != null ? ' · ${ticket.paymentMethodLabel}' : ''}',
+                        style: StageTypography.tabular(
+                          textTheme.labelMedium?.copyWith(color: c.inkMuted),
                         ),
-                        SizedBox(height: s.space4),
-                        Text(
-                          '${ticket.bookingCode} · ${ticket.seats.length} '
-                          '${ticket.seats.length == 1 ? 'seat' : 'seats'}'
-                          '${ticket.paymentMethodLabel != null ? ' · ${ticket.paymentMethodLabel}' : ''}',
-                          style: StageTypography.tabular(
-                            textTheme.labelMedium?.copyWith(
-                              color: c.inkSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  SizedBox(width: s.space12),
-                  Text(
-                    StageFormatters.bdt(ticket.totalBdt),
-                    style: StageTypography.tabular(
-                      textTheme.titleMedium?.copyWith(color: c.accentText),
-                    ),
+                ),
+                SizedBox(width: s.space12),
+                Text(
+                  StageFormatters.bdt(ticket.totalBdt),
+                  style: StageTypography.tabular(
+                    textTheme.titleMedium?.copyWith(color: c.inkPrimary),
                   ),
-                  SizedBox(width: s.space4),
-                  Icon(Icons.chevron_right, color: c.inkMuted),
-                ],
-              ),
+                ),
+                SizedBox(width: s.space4),
+                Icon(Icons.chevron_right_rounded, color: c.inkMuted),
+              ],
             ),
           ),
         ),

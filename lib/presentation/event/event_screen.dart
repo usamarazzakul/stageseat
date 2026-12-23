@@ -16,8 +16,8 @@ import '../state/saved_tickets_provider.dart';
 import '../state/venue_providers.dart';
 import '../tickets/my_tickets_screen.dart';
 
-/// Landing event screen rendered immediately on frame 1 while the venue JSON
-/// parses on a background isolate.
+/// Refined editorial event landing screen rendered on frame 1 while the venue
+/// JSON parses on a background isolate.
 final class EventScreen extends ConsumerStatefulWidget {
   const EventScreen({super.key});
 
@@ -36,7 +36,6 @@ class _EventScreenState extends ConsumerState<EventScreen>
       vsync: this,
       duration: StageMotion.defaults.long,
     );
-    // Trigger background isolate JSON parsing immediately without blocking frame 1.
     ref.read(venueProvider);
   }
 
@@ -48,7 +47,7 @@ class _EventScreenState extends ConsumerState<EventScreen>
       _enter.value = 1.0;
     } else if (!_enter.isAnimating && _enter.value == 0) {
       _enter.duration = d;
-      _enter.forward();
+      unawaited(_enter.forward());
     }
   }
 
@@ -64,10 +63,11 @@ class _EventScreenState extends ConsumerState<EventScreen>
     final s = StageShapes.of(context);
     final motion = StageMotion.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final hairline = StageShapes.hairlineWidth(context);
     final venue = ref.watch(loadedVenueProvider);
     final availability = ref.watch(tierAvailabilityProvider);
     final savedCount = ref.watch(
-      savedTicketsProvider.select((s) => s.value?.length ?? 0),
+      savedTicketsProvider.select((st) => st.value?.length ?? 0),
     );
 
     final eventTitle = StageFormatters.cleanDisplayTitle(
@@ -86,7 +86,7 @@ class _EventScreenState extends ConsumerState<EventScreen>
 
     final fade = CurvedAnimation(parent: _enter, curve: motion.enter);
     final slide = Tween<Offset>(
-      begin: const Offset(0, 0.06),
+      begin: const Offset(0, 0.04),
       end: Offset.zero,
     ).animate(fade);
 
@@ -94,7 +94,7 @@ class _EventScreenState extends ConsumerState<EventScreen>
       body: DecoratedBox(
         decoration: BoxDecoration(
           gradient: RadialGradient(
-            center: const Alignment(0, -0.85),
+            center: const Alignment(0, -0.9),
             radius: 1.5,
             colors: [c.stageGlowWarm, c.voidCanvas],
             stops: const [0.0, 1.0],
@@ -111,7 +111,12 @@ class _EventScreenState extends ConsumerState<EventScreen>
                 children: [
                   Expanded(
                     child: SingleChildScrollView(
-                      padding: EdgeInsets.all(s.space24),
+                      padding: EdgeInsets.fromLTRB(
+                        s.space24,
+                        s.space16,
+                        s.space24,
+                        s.space24,
+                      ),
                       child: FadeTransition(
                         opacity: fade,
                         child: SlideTransition(
@@ -119,36 +124,18 @@ class _EventScreenState extends ConsumerState<EventScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              SizedBox(height: s.space12),
                               Row(
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  DecoratedBox(
-                                    decoration: ShapeDecoration(
-                                      color: c.surfaceRaised,
-                                      shape: StadiumBorder(
-                                        side: BorderSide(
-                                          color: c.lineInteractive,
-                                        ),
-                                      ),
-                                    ),
-                                    child: Padding(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: s.space12,
-                                        vertical: s.space8,
-                                      ),
-                                      child: Text(
-                                        AppConstants.appName.toUpperCase(),
-                                        style: textTheme.labelMedium?.copyWith(
-                                          color: c.accentText,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: 1.4,
-                                        ),
-                                      ),
+                                  Text(
+                                    AppConstants.appName,
+                                    style: textTheme.titleMedium?.copyWith(
+                                      color: c.accentText,
+                                      letterSpacing: 0.4,
                                     ),
                                   ),
-                                  OutlinedButton.icon(
+                                  TextButton.icon(
                                     onPressed: () => unawaited(
                                       Navigator.of(context).push(
                                         MaterialPageRoute<void>(
@@ -169,7 +156,7 @@ class _EventScreenState extends ConsumerState<EventScreen>
                                   ),
                                 ],
                               ),
-                              SizedBox(height: s.space20),
+                              SizedBox(height: s.space24),
                               Hero(
                                 tag: 'event-title',
                                 child: Material(
@@ -188,90 +175,87 @@ class _EventScreenState extends ConsumerState<EventScreen>
                                 ),
                               ),
                               SizedBox(height: s.space24),
-                              _EventMetaRow(
-                                icon: Icons.calendar_today_outlined,
-                                text: dateText,
-                              ),
-                              SizedBox(height: s.space12),
-                              _EventMetaRow(
-                                icon: Icons.location_on_outlined,
-                                text: venueName,
-                              ),
-                              SizedBox(height: s.space12),
-                              _EventMetaRow(
-                                icon: Icons.confirmation_number_outlined,
-                                text: priceRange,
+                              Divider(height: hairline, color: c.lineDecorative),
+                              _EventDetailRow(label: 'When', value: dateText),
+                              Divider(height: hairline, color: c.lineDecorative),
+                              _EventDetailRow(label: 'Venue', value: venueName),
+                              Divider(height: hairline, color: c.lineDecorative),
+                              _EventDetailRow(
+                                label: 'Tickets',
+                                value: priceRange,
                                 tabular: true,
                               ),
                               if (availability != null) ...[
-                                SizedBox(height: s.space12),
-                                _EventMetaRow(
-                                  icon: Icons.event_seat_outlined,
-                                  text:
-                                      '${availability.totalAvailable} seats '
-                                      'available now',
+                                Divider(
+                                  height: hairline,
+                                  color: c.lineDecorative,
+                                ),
+                                _EventDetailRow(
+                                  label: 'Available',
+                                  value: '${availability.totalAvailable} seats',
                                   tabular: true,
                                 ),
                               ],
+                              Divider(height: hairline, color: c.lineDecorative),
                               SizedBox(height: s.space32),
-                              Text('Seating tiers', style: textTheme.titleMedium),
-                              SizedBox(height: s.space12),
-                              DecoratedBox(
-                                decoration: ShapeDecoration(
-                                  color: c.surfaceBase,
-                                  shape: s.cardShape(
-                                    side: BorderSide(color: c.lineDecorative),
-                                  ),
-                                ),
-                                child: Padding(
-                                  padding: EdgeInsets.all(s.space16),
-                                  child: Column(
-                                    children: [
-                                      for (final tier in Tier.values) ...[
-                                        _TierPreviewRow(
-                                          tier: tier,
-                                          priceBdt: venue?.priceFor(tier) ??
-                                              switch (tier) {
-                                                Tier.platinum => 8000,
-                                                Tier.gold => 5000,
-                                                Tier.silver => 3000,
-                                                Tier.bronze => 1500,
-                                              },
-                                          remaining: availability?.availableFor(
-                                            tier,
-                                          ),
-                                        ),
-                                        if (tier != Tier.bronze)
-                                          Divider(height: s.space20),
-                                      ],
-                                    ],
-                                  ),
+                              Text(
+                                'Seating tiers',
+                                style: textTheme.titleMedium?.copyWith(
+                                  color: c.inkPrimary,
                                 ),
                               ),
-                              SizedBox(height: s.space16),
-                              if (venue != null && venue.meta.note.isNotEmpty)
+                              SizedBox(height: s.space8),
+                              for (final tier in Tier.values) ...[
+                                _TierLine(
+                                  tier: tier,
+                                  priceBdt: venue?.priceFor(tier) ??
+                                      switch (tier) {
+                                        Tier.platinum => 8000,
+                                        Tier.gold => 5000,
+                                        Tier.silver => 3000,
+                                        Tier.bronze => 1500,
+                                      },
+                                  remaining: availability?.availableFor(tier),
+                                ),
+                                if (tier != Tier.bronze)
+                                  Divider(
+                                    height: hairline,
+                                    color: c.lineDecorative,
+                                  ),
+                              ],
+                              if (venue != null && venue.meta.note.isNotEmpty) ...[
+                                SizedBox(height: s.space20),
                                 Text(
                                   venue.meta.note,
                                   style: textTheme.labelMedium?.copyWith(
                                     color: c.inkMuted,
                                   ),
                                 ),
+                              ],
                             ],
                           ),
                         ),
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      s.space24,
-                      s.space12,
-                      s.space24,
-                      s.space20,
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: c.voidCanvas,
+                      border: Border(
+                        top: BorderSide(color: c.lineDecorative, width: hairline),
+                      ),
                     ),
-                    child: FilledButton(
-                      onPressed: () => _openSeatMap(context),
-                      child: const Text('Select seats'),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        s.space24,
+                        s.space12,
+                        s.space24,
+                        s.space16,
+                      ),
+                      child: FilledButton(
+                        onPressed: () => _openSeatMap(context),
+                        child: const Text('Select seats'),
+                      ),
                     ),
                   ),
                 ],
@@ -286,51 +270,64 @@ class _EventScreenState extends ConsumerState<EventScreen>
   void _openSeatMap(BuildContext context) {
     final motion = StageMotion.of(context);
     final duration = StageMotion.resolve(context, motion.medium);
-    Navigator.of(context).push(
-      PageRouteBuilder<void>(
-        settings: const RouteSettings(name: 'seat-map'),
-        transitionDuration: duration,
-        reverseTransitionDuration: duration,
-        pageBuilder: (_, _, _) => const SeatMapScreen(),
-        transitionsBuilder: (_, animation, _, child) =>
-            FadeTransition(opacity: animation, child: child),
+    unawaited(
+      Navigator.of(context).push(
+        PageRouteBuilder<void>(
+          settings: const RouteSettings(name: 'seat-map'),
+          transitionDuration: duration,
+          reverseTransitionDuration: duration,
+          pageBuilder: (_, _, _) => const SeatMapScreen(),
+          transitionsBuilder: (_, animation, _, child) =>
+              FadeTransition(opacity: animation, child: child),
+        ),
       ),
     );
   }
 }
 
-class _EventMetaRow extends StatelessWidget {
-  const _EventMetaRow({
-    required this.icon,
-    required this.text,
+class _EventDetailRow extends StatelessWidget {
+  const _EventDetailRow({
+    required this.label,
+    required this.value,
     this.tabular = false,
   });
 
-  final IconData icon;
-  final String text;
+  final String label;
+  final String value;
   final bool tabular;
 
   @override
   Widget build(BuildContext context) {
     final c = StageColors.of(context);
     final s = StageShapes.of(context);
-    final base = Theme.of(context).textTheme.bodyMedium?.copyWith(
-      color: c.inkPrimary,
-    );
-    return Row(
-      children: [
-        ExcludeSemantics(child: Icon(icon, size: 18, color: c.accentText)),
-        SizedBox(width: s.space12),
-        Expanded(
-          child: Text(tabular ? text : text, style: tabular ? StageTypography.tabular(base) : base),
-        ),
-      ],
+    final textTheme = Theme.of(context).textTheme;
+    final valStyle = textTheme.bodyMedium?.copyWith(color: c.inkPrimary);
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: s.space12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 84,
+            child: Text(
+              label,
+              style: textTheme.labelMedium?.copyWith(color: c.inkMuted),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: tabular ? StageTypography.tabular(valStyle) : valStyle,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _TierPreviewRow extends StatelessWidget {
-  const _TierPreviewRow({
+class _TierLine extends StatelessWidget {
+  const _TierLine({
     required this.tier,
     required this.priceBdt,
     this.remaining,
@@ -347,47 +344,38 @@ class _TierPreviewRow extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final color = SeatMapBuffers.colorForTier(c, tier);
 
-    return Row(
-      children: [
-        DecoratedBox(
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          child: SizedBox(
-            width: 24,
-            height: 24,
-            child: Center(
-              child: Text(
-                tier.shortGlyph,
-                style: textTheme.labelMedium?.copyWith(
-                  color: c.onTier,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-        ),
-        SizedBox(width: s.space12),
-        Expanded(
-          child: Text(
-            tier.label,
-            style: textTheme.titleMedium?.copyWith(color: c.inkPrimary),
-          ),
-        ),
-        if (remaining != null) ...[
-          Text(
-            remaining == 0 ? 'Sold out' : '$remaining left',
-            style: StageTypography.tabular(
-              textTheme.labelMedium?.copyWith(color: c.inkMuted),
-            ),
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: s.space12),
+      child: Row(
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            child: const SizedBox(width: 8, height: 8),
           ),
           SizedBox(width: s.space12),
-        ],
-        Text(
-          StageFormatters.bdt(priceBdt),
-          style: StageTypography.tabular(
-            textTheme.titleMedium?.copyWith(color: c.inkPrimary),
+          Expanded(
+            child: Text(
+              tier.label,
+              style: textTheme.titleMedium?.copyWith(color: c.inkPrimary),
+            ),
           ),
-        ),
-      ],
+          if (remaining != null) ...[
+            Text(
+              remaining == 0 ? 'Sold out' : '$remaining left',
+              style: StageTypography.tabular(
+                textTheme.labelMedium?.copyWith(color: c.inkMuted),
+              ),
+            ),
+            SizedBox(width: s.space16),
+          ],
+          Text(
+            StageFormatters.bdt(priceBdt),
+            style: StageTypography.tabular(
+              textTheme.titleMedium?.copyWith(color: c.inkPrimary),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

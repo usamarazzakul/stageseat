@@ -16,10 +16,9 @@ import '../../domain/saved_ticket.dart';
 import '../state/checkout_notifier.dart';
 import '../state/saved_tickets_provider.dart';
 import '../state/venue_providers.dart';
-import 'ticket_clipper.dart';
 
-/// Confirmed physical-style ticket with notched clipper, local vector QR,
-/// booking code, local receipt persistence, and PNG image download.
+/// Confirmed physical-style ticket pass with pixel-accurate side notches
+/// aligned to a dashed tear line, local vector QR, and PNG download.
 final class TicketScreen extends ConsumerStatefulWidget {
   TicketScreen({
     required BookedTicket ticket,
@@ -122,6 +121,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen>
     final c = StageColors.of(context);
     final s = StageShapes.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final hairline = StageShapes.hairlineWidth(context);
     final t = widget.saved;
     final fade = CurvedAnimation(
       parent: _reveal,
@@ -136,82 +136,107 @@ class _TicketScreenState extends ConsumerState<TicketScreen>
             constraints: const BoxConstraints(
               maxWidth: AppConstants.readableMaxWidth,
             ),
-            child: SingleChildScrollView(
-              padding: EdgeInsets.all(s.space24),
-              child: FadeTransition(
-                opacity: fade,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (!widget.isArchivedView) ...[
-                      DecoratedBox(
-                        decoration: ShapeDecoration(
-                          color: c.successSurface,
-                          shape: s.innerShape(
-                            side: BorderSide(color: c.success),
-                          ),
-                        ),
-                        child: Padding(
-                          padding: EdgeInsets.all(s.space16),
-                          child: Row(
-                            children: [
-                              Icon(Icons.check_circle, color: c.success),
-                              SizedBox(width: s.space12),
-                              Expanded(
-                                child: Text(
-                                  'Booking confirmed & saved · '
-                                  '${t.seats.length} '
-                                  '${t.seats.length == 1 ? 'seat' : 'seats'}',
-                                  style: StageTypography.tabular(
-                                    textTheme.titleMedium?.copyWith(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(s.space24),
+                    child: FadeTransition(
+                      opacity: fade,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (!widget.isArchivedView) ...[
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.check_circle_rounded,
+                                  color: c.success,
+                                  size: 20,
+                                ),
+                                SizedBox(width: s.space8),
+                                Expanded(
+                                  child: Text(
+                                    'Confirmed and saved to My tickets',
+                                    style: textTheme.bodyMedium?.copyWith(
                                       color: c.inkPrimary,
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: s.space20),
-                    ],
-                    RepaintBoundary(
-                      key: _ticketKey,
-                      child: ColoredBox(
-                        color: c.voidCanvas,
-                        child: Padding(
-                          padding: EdgeInsets.all(s.space8),
-                          child: ClipPath(
-                            clipper: TicketClipper(
-                              cornerRadius: s.outerRadius,
-                              notchFraction: 0.50,
+                              ],
                             ),
+                            SizedBox(height: s.space20),
+                          ],
+                          RepaintBoundary(
+                            key: _ticketKey,
                             child: ColoredBox(
-                              color: c.surfaceBase,
-                              child: _TicketContent(ticket: t),
+                              color: c.voidCanvas,
+                              child: Padding(
+                                padding: EdgeInsets.all(s.space4),
+                                child: DecoratedBox(
+                                  decoration: ShapeDecoration(
+                                    color: c.surfaceBase,
+                                    shape: s.cardShape(
+                                      side: BorderSide(
+                                        color: c.lineDecorative,
+                                        width: hairline,
+                                      ),
+                                    ),
+                                  ),
+                                  child: _TicketPassBody(ticket: t),
+                                ),
+                              ),
                             ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
-                    SizedBox(height: s.space20),
-                    OutlinedButton.icon(
-                      onPressed: _savingImage ? null : () => unawaited(_downloadPng()),
-                      icon: const Icon(Icons.download_outlined, size: 20),
-                      label: Text(
-                        _savingImage ? 'Saving image…' : 'Download as image',
-                      ),
-                    ),
-                    SizedBox(height: s.space12),
-                    FilledButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text(
-                        widget.isArchivedView ? 'Back to tickets' : 'Book more seats',
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: c.surfaceBase,
+                    border: Border(
+                      top: BorderSide(color: c.lineDecorative, width: hairline),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      s.space24,
+                      s.space12,
+                      s.space24,
+                      s.space16,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextButton.icon(
+                          onPressed: _savingImage
+                              ? null
+                              : () => unawaited(_downloadPng()),
+                          icon: const Icon(Icons.download_rounded, size: 18),
+                          label: Text(
+                            _savingImage
+                                ? 'Saving image…'
+                                : 'Download as image',
+                          ),
+                        ),
+                        SizedBox(height: s.space4),
+                        FilledButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: Text(
+                            widget.isArchivedView
+                                ? 'Back to tickets'
+                                : 'Book more seats',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -220,8 +245,8 @@ class _TicketScreenState extends ConsumerState<TicketScreen>
   }
 }
 
-class _TicketContent extends StatelessWidget {
-  const _TicketContent({required this.ticket});
+class _TicketPassBody extends StatelessWidget {
+  const _TicketPassBody({required this.ticket});
   final SavedTicket ticket;
 
   @override
@@ -246,10 +271,10 @@ class _TicketContent extends StatelessWidget {
                 StageFormatters.eventDateTime(ticket.eventDateUtc),
                 style: textTheme.bodyMedium?.copyWith(color: c.inkPrimary),
               ),
-              SizedBox(height: s.space4),
+              SizedBox(height: s.space4 / 2),
               Text(
                 StageFormatters.cleanDisplayTitle(ticket.venueName),
-                style: textTheme.bodyMedium?.copyWith(color: c.inkSecondary),
+                style: textTheme.bodyMedium?.copyWith(color: c.inkMuted),
               ),
               SizedBox(height: s.space16),
               for (final seat in ticket.seats) ...[
@@ -270,7 +295,7 @@ class _TicketContent extends StatelessWidget {
                     ticket.paymentMethodLabel != null
                         ? 'Paid via ${ticket.paymentMethodLabel}'
                         : 'Total paid',
-                    style: textTheme.bodyMedium?.copyWith(color: c.inkSecondary),
+                    style: textTheme.labelMedium?.copyWith(color: c.inkMuted),
                   ),
                   Text(
                     StageFormatters.bdt(ticket.totalBdt),
@@ -283,9 +308,9 @@ class _TicketContent extends StatelessWidget {
             ],
           ),
         ),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: s.space20),
-          child: Divider(height: 1, color: c.lineInteractive),
+        _TearLineWithNotches(
+          notchColor: c.voidCanvas,
+          dashColor: c.lineInteractive,
         ),
         Padding(
           padding: EdgeInsets.all(s.space24),
@@ -329,4 +354,81 @@ class _TicketContent extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Aligns semicircle cutouts exactly with the dashed tear line at any ticket
+/// height or text scale (never guesses a hardcoded vertical fraction).
+class _TearLineWithNotches extends StatelessWidget {
+  const _TearLineWithNotches({
+    required this.notchColor,
+    required this.dashColor,
+  });
+
+  final Color notchColor;
+  final Color dashColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 24,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: CustomPaint(
+              size: const Size(double.infinity, 1),
+              painter: _DashedLinePainter(color: dashColor),
+            ),
+          ),
+          PositionedDirectional(
+            start: -12,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: notchColor,
+                shape: BoxShape.circle,
+              ),
+              child: const SizedBox(width: 24, height: 24),
+            ),
+          ),
+          PositionedDirectional(
+            end: -12,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: notchColor,
+                shape: BoxShape.circle,
+              ),
+              child: const SizedBox(width: 24, height: 24),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DashedLinePainter extends CustomPainter {
+  _DashedLinePainter({required this.color})
+    : _paint = Paint()
+        ..color = color
+        ..strokeWidth = 1.0;
+
+  final Color color;
+  final Paint _paint;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const dash = 5.0;
+    const gap = 5.0;
+    var x = 0.0;
+    while (x < size.width) {
+      final end = (x + dash).clamp(0.0, size.width);
+      canvas.drawLine(Offset(x, 0), Offset(end, 0), _paint);
+      x += dash + gap;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedLinePainter oldDelegate) =>
+      oldDelegate.color != color;
 }
