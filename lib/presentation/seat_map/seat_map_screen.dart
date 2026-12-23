@@ -554,22 +554,28 @@ class _LoadedMapBody extends ConsumerWidget {
       children: [
         legendStrip,
         Expanded(child: mapArea),
-        Padding(
-          padding: EdgeInsets.fromLTRB(s.space12, s.space8, s.space12, s.space12),
-          child: hasCallout
-              ? activeCallout
-              : SelectionSummaryPanel(
-                  summary: summary,
-                  maxSeats: venue.meta.maxSeatsPerOrder,
-                  isVenueSoldOut: soldOut,
-                  inlineFeedback: inlineFeedback,
-                  expandSeats: false,
-                  onRemoveSeat: ref.read(selectionProvider.notifier).toggleSeat,
-                  onBestSeats: onBestSeats,
-                  onOpenSeatList: openPicker,
-                  onCheckout: onCheckout,
-                ),
-        ),
+        if (hasCallout)
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              s.space12,
+              s.space8,
+              s.space12,
+              s.space12,
+            ),
+            child: activeCallout,
+          )
+        else
+          SelectionSummaryPanel(
+            summary: summary,
+            maxSeats: venue.meta.maxSeatsPerOrder,
+            isVenueSoldOut: soldOut,
+            inlineFeedback: inlineFeedback,
+            expandSeats: false,
+            onRemoveSeat: ref.read(selectionProvider.notifier).toggleSeat,
+            onBestSeats: onBestSeats,
+            onOpenSeatList: openPicker,
+            onCheckout: onCheckout,
+          ),
       ],
     );
   }
@@ -591,6 +597,7 @@ class _MyTicketsAction extends StatelessWidget {
       icon: count > 0
           ? Badge.count(
               count: count,
+              offset: const Offset(6, -6),
               backgroundColor: c.accent,
               textColor: c.onAccent,
               child: const Icon(Icons.receipt_long_outlined),

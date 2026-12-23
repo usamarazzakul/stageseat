@@ -9,8 +9,9 @@ import '../../../core/utils/formatters.dart';
 import '../../../domain/pricing.dart';
 import '../../seat_map/seat_map_buffers.dart';
 
-/// Shared order summary panel used both inside the phone bottom bar/sheet
-/// and as the persistent right pane on expanded/tablet widths (>= 840 dp).
+/// Refined StageSeat order dock with a bespoke ticket-slot capacity meter
+/// (`● ● ○ ○ ○ ○`), quiet tonal helper actions (no boxed button clutter),
+/// and a grounded top hairline on compact widths.
 final class SelectionSummaryPanel extends StatelessWidget {
   const SelectionSummaryPanel({
     required this.summary,
@@ -42,24 +43,55 @@ final class SelectionSummaryPanel extends StatelessWidget {
     final motion = StageMotion.of(context);
     final textTheme = Theme.of(context).textTheme;
     final dur = StageMotion.resolve(context, motion.short);
+    final hairline = StageShapes.hairlineWidth(context);
+    final hasSelection = summary.seatCount > 0;
 
     return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: c.surfaceBase,
-        shape: s.cardShape(side: BorderSide(color: c.lineDecorative)),
-      ),
+      decoration: expandSeats
+          ? ShapeDecoration(
+              color: c.surfaceBase,
+              shape: s.cardShape(
+                side: BorderSide(color: c.lineDecorative, width: hairline),
+              ),
+            )
+          : BoxDecoration(
+              color: c.surfaceBase,
+              border: Border(
+                top: BorderSide(color: c.lineDecorative, width: hairline),
+              ),
+            ),
       child: Padding(
-        padding: EdgeInsets.all(s.space16),
+        padding: EdgeInsets.fromLTRB(
+          s.space16,
+          s.space16,
+          s.space16,
+          expandSeats ? s.space16 : s.space12,
+        ),
         child: Column(
           mainAxisSize: expandSeats ? MainAxisSize.max : MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
-                  child: Text(
-                    'Your seats (${summary.seatCount}/$maxSeats)',
-                    style: StageTypography.tabular(textTheme.titleMedium),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _SeatCapacityDots(
+                        filled: summary.seatCount,
+                        total: maxSeats,
+                      ),
+                      SizedBox(height: s.space4),
+                      Text(
+                        hasSelection
+                            ? '${summary.seatCount} of $maxSeats seats'
+                            : 'Pick up to $maxSeats seats',
+                        style: StageTypography.tabular(
+                          textTheme.labelMedium?.copyWith(color: c.inkSecondary),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 AnimatedSwitcher(
@@ -68,7 +100,9 @@ final class SelectionSummaryPanel extends StatelessWidget {
                     StageFormatters.bdt(summary.totalBdt),
                     key: ValueKey<int>(summary.totalBdt),
                     style: StageTypography.tabular(
-                      textTheme.headlineSmall?.copyWith(color: c.accentText),
+                      textTheme.headlineSmall?.copyWith(
+                        color: hasSelection ? c.inkPrimary : c.inkMuted,
+                      ),
                     ),
                   ),
                 ),
@@ -85,15 +119,14 @@ final class SelectionSummaryPanel extends StatelessWidget {
               ),
             ],
             if (expandSeats) ...[
-              SizedBox(height: s.space12),
+              SizedBox(height: s.space16),
               Expanded(
                 child: summary.selectedSeats.isEmpty
                     ? Center(
                         child: Text(
                           isVenueSoldOut
                               ? AppConstants.venueSoldOutMessage
-                              : 'Tap any available seat on the map, or try '
-                                    'Best seats together.',
+                              : 'Tap seats on the map, or use Find together.',
                           textAlign: TextAlign.center,
                           style: textTheme.bodyMedium?.copyWith(
                             color: c.inkMuted,
@@ -148,7 +181,7 @@ final class SelectionSummaryPanel extends StatelessWidget {
                                   onPressed: () => onRemoveSeat(seat.id),
                                   tooltip: 'Remove seat ${seat.id}',
                                   icon: Icon(
-                                    Icons.close,
+                                    Icons.close_rounded,
                                     color: c.inkSecondary,
                                   ),
                                 ),
@@ -158,57 +191,202 @@ final class SelectionSummaryPanel extends StatelessWidget {
                         },
                       ),
               ),
-            ],
-            if (!expandSeats && summary.selectedSeats.isNotEmpty) ...[
+            ] else if (hasSelection) ...[
               SizedBox(height: s.space8),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
                     for (final seat in summary.selectedSeats) ...[
-                      InputChip(
-                        label: Text(
-                          '${StageFormatters.sectionShortLabel(seat.section)} '
-                          '${seat.row}-${seat.number}',
-                        ),
-                        onDeleted: () => onRemoveSeat(seat.id),
+                      _SelectedPassChip(
+                        label:
+                            '${StageFormatters.sectionShortLabel(seat.section)} '
+                            '${seat.row}-${seat.number}',
+                        dotColor: SeatMapBuffers.colorForTier(c, seat.tier),
+                        onRemove: () => onRemoveSeat(seat.id),
                       ),
-                      SizedBox(width: s.space4),
+                      SizedBox(width: s.space8),
                     ],
                   ],
                 ),
               ),
             ],
             SizedBox(height: s.space12),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: isVenueSoldOut ? null : onBestSeats,
-                    icon: const Icon(Icons.auto_awesome, size: 18),
-                    label: const Text('Best together'),
-                  ),
+            DecoratedBox(
+              decoration: ShapeDecoration(
+                color: c.surfaceRaised,
+                shape: s.innerShape(),
+              ),
+              child: IntrinsicHeight(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _QuietDockAction(
+                        icon: Icons.groups_outlined,
+                        label: 'Find together',
+                        onPressed: isVenueSoldOut ? null : onBestSeats,
+                      ),
+                    ),
+                    ColoredBox(
+                      color: c.lineDecorative,
+                      child: SizedBox(width: hairline, height: 24),
+                    ),
+                    Expanded(
+                      child: _QuietDockAction(
+                        icon: Icons.view_list_outlined,
+                        label: 'List view',
+                        onPressed: isVenueSoldOut ? null : onOpenSeatList,
+                      ),
+                    ),
+                  ],
                 ),
-                SizedBox(width: s.space8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: isVenueSoldOut ? null : onOpenSeatList,
-                    icon: const Icon(Icons.list_alt, size: 18),
-                    label: const Text('Seat list'),
-                  ),
-                ),
-              ],
+              ),
             ),
             SizedBox(height: s.space12),
             FilledButton(
-              onPressed: summary.seatCount > 0 ? onCheckout : null,
+              onPressed: hasSelection ? onCheckout : null,
               child: Text(
-                summary.seatCount > 0
-                    ? 'Checkout · ${StageFormatters.bdt(summary.totalBdt)}'
-                    : 'Select seats to continue',
+                hasSelection
+                    ? 'Checkout · ${summary.seatCount} '
+                          '${summary.seatCount == 1 ? 'seat' : 'seats'}'
+                    : 'Tap seats on map',
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SeatCapacityDots extends StatelessWidget {
+  const _SeatCapacityDots({required this.filled, required this.total});
+
+  final int filled;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = StageColors.of(context);
+    final s = StageShapes.of(context);
+    return ExcludeSemantics(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < total; i++) ...[
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: i < filled ? c.accent : Colors.transparent,
+                border: Border.all(
+                  color: i < filled ? c.accent : c.lineInteractive,
+                  width: 1.5,
+                ),
+                borderRadius: s.pillBorderRadius,
+              ),
+              child: SizedBox(width: i < filled ? 16 : 8, height: 8),
+            ),
+            if (i < total - 1) SizedBox(width: s.space4),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _QuietDockAction extends StatelessWidget {
+  const _QuietDockAction({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = StageColors.of(context);
+    final s = StageShapes.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final fg = onPressed == null ? c.inkMuted : c.inkPrimary;
+    return InkWell(
+      onTap: onPressed,
+      customBorder: s.innerShape(),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppConstants.minTouchTarget),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ExcludeSemantics(child: Icon(icon, size: 18, color: fg)),
+            SizedBox(width: s.space8),
+            Text(
+              label,
+              style: textTheme.labelMedium?.copyWith(
+                color: fg,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SelectedPassChip extends StatelessWidget {
+  const _SelectedPassChip({
+    required this.label,
+    required this.dotColor,
+    required this.onRemove,
+  });
+
+  final String label;
+  final Color dotColor;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = StageColors.of(context);
+    final s = StageShapes.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Semantics(
+      button: true,
+      label: 'Remove $label',
+      child: InkWell(
+        onTap: onRemove,
+        customBorder: const StadiumBorder(),
+        child: ExcludeSemantics(
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: c.surfaceRaised,
+              shape: StadiumBorder(side: BorderSide(color: c.lineDecorative)),
+            ),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(s.space8, s.space4, s.space8, s.space4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: dotColor,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const SizedBox(width: 8, height: 8),
+                  ),
+                  SizedBox(width: s.space4),
+                  Text(
+                    label,
+                    style: StageTypography.tabular(
+                      textTheme.labelMedium?.copyWith(color: c.inkPrimary),
+                    ),
+                  ),
+                  SizedBox(width: s.space4),
+                  Icon(Icons.close_rounded, size: 14, color: c.inkMuted),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

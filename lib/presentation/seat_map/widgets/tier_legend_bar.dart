@@ -10,8 +10,8 @@ import '../../../domain/tier.dart';
 import '../../../domain/venue.dart';
 import '../seat_map_buffers.dart';
 
-/// Fixed-height, uniform tier legend strip with monotonic luminance badges,
-/// full-width single-line labels, tabular prices, and accessible filter button.
+/// Unified arena pass-rail legend: one calm tonal bar with vertical hairlines
+/// and colored pass-strip accents instead of competing boxed tiles.
 final class TierLegendBar extends StatelessWidget {
   const TierLegendBar({
     required this.venue,
@@ -34,43 +34,71 @@ final class TierLegendBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = StageColors.of(context);
     final s = StageShapes.of(context);
+    final hairline = StageShapes.hairlineWidth(context);
 
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: s.space8),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final tier in Tier.values) ...[
-              Expanded(
-                child: _TierChip(
-                  tier: tier,
-                  priceBdt: venue.priceFor(tier),
-                  availableCount: availability?.availableFor(tier) ?? 0,
-                  selected: highlightedTier == tier,
-                  onTap: () => onToggleTier(tier),
+      padding: EdgeInsets.symmetric(horizontal: s.space12),
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: c.surfaceBase,
+          shape: s.innerShape(
+            side: BorderSide(color: c.lineDecorative, width: hairline),
+          ),
+        ),
+        child: ClipRSuperellipse(
+          borderRadius: s.innerBorderRadius,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final tier in Tier.values) ...[
+                  Expanded(
+                    child: _TierSegment(
+                      tier: tier,
+                      priceBdt: venue.priceFor(tier),
+                      availableCount: availability?.availableFor(tier) ?? 0,
+                      selected: highlightedTier == tier,
+                      dimmed:
+                          highlightedTier != null && highlightedTier != tier,
+                      onTap: () => onToggleTier(tier),
+                    ),
+                  ),
+                  _VerticalHairline(color: c.lineDecorative, width: hairline),
+                ],
+                _AccessibleSegment(
+                  selected: accessibleOnly,
+                  onTap: onToggleAccessible,
+                  color: c.info,
                 ),
-              ),
-              SizedBox(width: s.space4),
-            ],
-            _AccessibleChip(
-              selected: accessibleOnly,
-              onTap: onToggleAccessible,
-              color: c.info,
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _TierChip extends StatelessWidget {
-  const _TierChip({
+class _VerticalHairline extends StatelessWidget {
+  const _VerticalHairline({required this.color, required this.width});
+
+  final Color color;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: color,
+    child: SizedBox(width: width),
+  );
+}
+
+class _TierSegment extends StatelessWidget {
+  const _TierSegment({
     required this.tier,
     required this.priceBdt,
     required this.availableCount,
     required this.selected,
+    required this.dimmed,
     required this.onTap,
   });
 
@@ -78,6 +106,7 @@ class _TierChip extends StatelessWidget {
   final int priceBdt;
   final int availableCount;
   final bool selected;
+  final bool dimmed;
   final VoidCallback onTap;
 
   @override
@@ -87,9 +116,12 @@ class _TierChip extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final soldOut = availableCount == 0;
     final tierColor = SeatMapBuffers.colorForTier(c, tier);
-    final borderColor = selected
-        ? c.accent
-        : (soldOut ? c.lineDecorative : c.lineInteractive);
+    final labelColor = soldOut
+        ? c.inkMuted
+        : (dimmed ? c.inkMuted : c.inkPrimary);
+    final priceColor = soldOut
+        ? c.inkMuted
+        : (selected ? c.inkPrimary : c.inkSecondary);
 
     return Semantics(
       button: true,
@@ -100,19 +132,20 @@ class _TierChip extends StatelessWidget {
           '${soldOut ? 'Sold out' : '$availableCount left'}',
       child: InkWell(
         onTap: soldOut ? null : onTap,
-        customBorder: s.innerShape(),
         child: ConstrainedBox(
           constraints: const BoxConstraints(
             minHeight: AppConstants.minTouchTarget,
           ),
           child: ExcludeSemantics(
             child: DecoratedBox(
-              decoration: ShapeDecoration(
+              decoration: BoxDecoration(
                 color: selected ? c.surfaceRaised : c.surfaceBase,
-                shape: s.innerShape(
-                  side: BorderSide(
-                    color: borderColor,
-                    width: selected ? 1.5 : 1.0,
+                border: Border(
+                  top: BorderSide(
+                    color: soldOut
+                        ? c.seatSold
+                        : (selected ? tierColor : tierColor),
+                    width: selected ? 3.5 : 2.0,
                   ),
                 ),
               ),
@@ -124,44 +157,25 @@ class _TierChip extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: soldOut ? c.seatSold : tierColor,
-                        shape: BoxShape.circle,
-                      ),
-                      child: SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: Center(
-                          child: Text(
-                            tier.shortGlyph,
-                            style: textTheme.labelMedium?.copyWith(
-                              color: soldOut ? c.inkMuted : c.onTier,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: s.space4),
                     Text(
                       tier.label,
                       textAlign: TextAlign.center,
                       style: textTheme.labelMedium?.copyWith(
-                        color: soldOut ? c.inkMuted : c.inkPrimary,
-                        fontWeight: FontWeight.w600,
+                        color: labelColor,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w600,
                         decoration: soldOut ? TextDecoration.lineThrough : null,
                       ),
                     ),
+                    SizedBox(height: s.space4 / 2),
                     Text(
                       soldOut
-                          ? 'Sold out'
+                          ? 'Out'
                           : StageFormatters.bdtCompact(priceBdt),
                       textAlign: TextAlign.center,
                       style: StageTypography.tabular(
-                        textTheme.labelMedium?.copyWith(
-                          color: soldOut ? c.inkMuted : c.inkSecondary,
-                        ),
+                        textTheme.labelMedium?.copyWith(color: priceColor),
                       ),
                     ),
                   ],
@@ -175,8 +189,8 @@ class _TierChip extends StatelessWidget {
   }
 }
 
-class _AccessibleChip extends StatelessWidget {
-  const _AccessibleChip({
+class _AccessibleSegment extends StatelessWidget {
+  const _AccessibleSegment({
     required this.selected,
     required this.onTap,
     required this.color,
@@ -197,7 +211,6 @@ class _AccessibleChip extends StatelessWidget {
       label: 'Filter accessible seats',
       child: InkWell(
         onTap: onTap,
-        customBorder: s.innerShape(),
         child: ConstrainedBox(
           constraints: const BoxConstraints(
             minWidth: AppConstants.minTouchTarget,
@@ -205,19 +218,23 @@ class _AccessibleChip extends StatelessWidget {
           ),
           child: ExcludeSemantics(
             child: DecoratedBox(
-              decoration: ShapeDecoration(
+              decoration: BoxDecoration(
                 color: selected ? c.surfaceRaised : c.surfaceBase,
-                shape: s.innerShape(
-                  side: BorderSide(
-                    color: selected ? color : c.lineInteractive,
-                    width: selected ? 1.5 : 1.0,
+                border: Border(
+                  top: BorderSide(
+                    color: selected ? color : Colors.transparent,
+                    width: 3.5,
                   ),
                 ),
               ),
               child: Center(
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: s.space8),
-                  child: Icon(Icons.accessible, size: 22, color: color),
+                  child: Icon(
+                    Icons.accessible_rounded,
+                    size: 20,
+                    color: selected ? color : c.inkSecondary,
+                  ),
                 ),
               ),
             ),
