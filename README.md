@@ -1,8 +1,8 @@
-# StageSeat
+# StageSeat (`stageseat`)
 
 A concert seat booking Flutter app built for the **ASR Tech Ltd Flutter Developer Intern** assessment (`Echoes of Dhaka Live` at `Bashundhara Arena`).
 
-> **Status:** Initialized Flutter project and documentation scaffold. App implementation has not started yet — see [PRD.md](PRD.md) for the full requirements and build plan.
+> **Status:** Initialized Flutter project scaffold. Project docs (`PRD.md`, `NOTES.md`) live outside this code folder in `../docs/`.
 
 ## Prerequisites
 
@@ -11,7 +11,7 @@ A concert seat booking Flutter app built for the **ASR Tech Ltd Flutter Develope
 
 ## Common Commands
 
-Run all commands from the `stageseat/` project root:
+Run all commands from the `stageseat/` Flutter project root:
 
 ```bash
 # Install dependencies
@@ -33,28 +33,25 @@ flutter run --profile
 flutter build apk --release
 ```
 
-## Planned Folder Structure
+## Workspace & Planned Folder Structure
 
 ```text
-stageseat/
-  assets/
-    stageseat-venue.json       # Bundled local venue data (no backend)
-  lib/
-    main.dart                  # ProviderScope & app entrypoint
-    app/                       # App theme, router, top-level MaterialApp
-    core/                      # Constants, currency/date utils
-    data/                      # JSON DTOs, isolate repository, demand simulator
-    domain/                    # Pure Dart models, pricing, selection rules, seat finder
-    presentation/              # Event, seat map (CustomPainter), checkout & ticket UI
-  test/
-    domain/                    # Pure Dart unit tests (pricing, selection, finder, simulator)
-    presentation/              # Widget tests
-  PRD.md                       # Product Requirements and Build Plan
-  NOTES.md                     # Architecture, conflict recovery, signature moment & AI usage
-  README.md                    # Setup, commands, and folder structure
+StageSeat/
+  docs/                        # Project documentation (outside code repo)
+    PRD.md                     # Product Requirements and Build Plan
+    NOTES.md                   # Technical notes & AI usage
+  stageseat/                   # Flutter app & Git repo
+    assets/
+      stageseat-venue.json     # Bundled local venue data (no backend)
+    lib/
+      main.dart                # ProviderScope & app entrypoint
+      app/                     # App theme, router, top-level MaterialApp
+      core/                    # Constants, currency/date utils
+      data/                    # JSON DTOs, isolate repository, demand simulator
+      domain/                  # Pure Dart models, pricing, selection rules, seat finder
+      presentation/            # Event, seat map (CustomPainter), checkout & ticket UI
+    test/
+      domain/                  # Pure Dart unit tests (pricing, selection, finder, simulator)
+      presentation/            # Widget tests
+    README.md
 ```
-
-## Documents
-
-- [PRD.md](PRD.md) — Full product requirements, marking criteria, architecture, and build checklist.
-- [NOTES.md](NOTES.md) — One-page technical notes (rendering, conflict handling, signature moment, AI usage).
