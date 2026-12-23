@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-/// Zero-allocation volumetric concert spotlight beams and soft rising stage
+/// Zero-allocation feathered volumetric concert spotlight beams and soft rising
 /// dust motes. Driven directly by a repaint [AnimationController].
 final class StageSpotlightPainter extends CustomPainter {
   StageSpotlightPainter({
@@ -43,46 +43,44 @@ final class StageSpotlightPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // Three sweeping volumetric cones crossing softly from top stage rig.
-    _drawBeam(
+    _drawFeatheredBeam(
       canvas,
       originX: w * 0.14,
       targetX: w * (0.34 + math.sin(t) * 0.16),
       topWidth: w * 0.04,
-      bottomWidth: w * 0.36,
-      height: h * 0.82,
+      bottomWidth: w * 0.38,
+      height: h * 0.78,
       color: magenta,
     );
-    _drawBeam(
+    _drawFeatheredBeam(
       canvas,
       originX: w * 0.50,
       targetX: w * (0.50 + math.cos(t * 0.8) * 0.12),
       topWidth: w * 0.05,
-      bottomWidth: w * 0.42,
-      height: h * 0.76,
+      bottomWidth: w * 0.44,
+      height: h * 0.74,
       color: iris,
     );
-    _drawBeam(
+    _drawFeatheredBeam(
       canvas,
       originX: w * 0.86,
       targetX: w * (0.64 + math.sin(t + 1.8) * 0.15),
       topWidth: w * 0.04,
-      bottomWidth: w * 0.34,
-      height: h * 0.80,
+      bottomWidth: w * 0.36,
+      height: h * 0.76,
       color: amber,
     );
 
-    // Floating light dust motes rising gently through the beams.
     for (final m in _moteSeeds) {
       final mx = w * m.x + math.sin(t * m.speed + m.y * 6) * 8.0;
       final my = h * ((m.y - phase.value * 0.25 * m.speed) % 1.0);
-      final alpha = (0.14 + 0.18 * (0.5 + 0.5 * math.sin(t * m.speed + m.x * 10)));
+      final alpha = 0.14 + 0.18 * (0.5 + 0.5 * math.sin(t * m.speed + m.x * 10));
       _motePaint.color = moteColor.withValues(alpha: alpha);
       canvas.drawCircle(Offset(mx, my), m.r, _motePaint);
     }
   }
 
-  void _drawBeam(
+  void _drawFeatheredBeam(
     Canvas canvas, {
     required double originX,
     required double targetX,
@@ -98,7 +96,13 @@ final class StageSpotlightPainter extends CustomPainter {
       ..lineTo(targetX + bottomWidth / 2, height)
       ..lineTo(targetX - bottomWidth / 2, height)
       ..close();
-    _beamPaint.color = color;
+    final transparent = color.withValues(alpha: 0);
+    _beamPaint.shader = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [color, color.withValues(alpha: color.a * 0.45), transparent],
+      stops: const [0.0, 0.48, 1.0],
+    ).createShader(Rect.fromLTWH(0, 0, math.max(originX, targetX) + bottomWidth, height));
     canvas.drawPath(_beamPath, _beamPaint);
   }
 

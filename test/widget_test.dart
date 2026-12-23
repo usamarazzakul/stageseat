@@ -13,6 +13,6 @@ void main() {
     await tester.pump();
 
     expect(find.text('Echoes of Dhaka Live'), findsOneWidget);
-    expect(find.text('Select seats'), findsOneWidget);
+    expect(find.text('Pick your spot'), findsOneWidget);
   });
 }

@@ -113,7 +113,6 @@ class _EventScreenState extends ConsumerState<EventScreen>
     final dateText = venue != null
         ? StageFormatters.eventDateTime(venue.meta.dateUtc)
         : 'Fri, 12 Feb 2027 · 19:00 (UTC+6)';
-    final minPrice = venue?.minPriceBdt ?? 1500;
     final fade = CurvedAnimation(parent: _enter, curve: motion.enter);
     final slide = Tween<Offset>(
       begin: const Offset(0, 0.04),
@@ -231,7 +230,7 @@ class _EventScreenState extends ConsumerState<EventScreen>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                SizedBox(height: s.space48 * 3 + s.space32),
+                                SizedBox(height: s.space48 * 4),
                                 // Interactive 3D perspective hero pass.
                                 Tilt3DCard(
                                   child: _HeroPassCard(
@@ -243,14 +242,19 @@ class _EventScreenState extends ConsumerState<EventScreen>
                                 ),
                                 SizedBox(height: s.space24),
                                 Text(
-                                  'Live availability',
-                                  style: textTheme.titleMedium?.copyWith(
-                                    color: c.inkPrimary,
+                                  'Seating',
+                                  style: textTheme.labelMedium?.copyWith(
+                                    color: c.inkMuted,
+                                    letterSpacing: 0.8,
                                   ),
                                 ),
-                                SizedBox(height: s.space12),
+                                SizedBox(height: s.space8),
+                                Divider(
+                                  height: hairline,
+                                  color: c.lineDecorative,
+                                ),
                                 for (final tier in Tier.values) ...[
-                                  _TierDemandStrip(
+                                  _MinimalTierLine(
                                     tier: tier,
                                     priceBdt: venue?.priceFor(tier) ??
                                         switch (tier) {
@@ -260,15 +264,14 @@ class _EventScreenState extends ConsumerState<EventScreen>
                                           Tier.bronze => 1500,
                                         },
                                     available: availability?.availableFor(tier),
-                                    total: availability?.totalFor(tier),
-                                    fillFraction:
-                                        availability?.fillFractionFor(tier) ?? 0.5,
                                   ),
-                                  if (tier != Tier.bronze)
-                                    SizedBox(height: s.space12),
+                                  Divider(
+                                    height: hairline,
+                                    color: c.lineDecorative,
+                                  ),
                                 ],
                                 if (venue != null && venue.meta.note.isNotEmpty) ...[
-                                  SizedBox(height: s.space20),
+                                  SizedBox(height: s.space16),
                                   Text(
                                     venue.meta.note,
                                     textAlign: TextAlign.center,
@@ -283,52 +286,25 @@ class _EventScreenState extends ConsumerState<EventScreen>
                         ),
                       ),
                     ),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: c.surfaceBase,
-                        border: Border(
-                          top: BorderSide(color: c.lineDecorative, width: hairline),
-                        ),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        s.space24,
+                        s.space12,
+                        s.space24,
+                        s.space20,
                       ),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          s.space24,
-                          s.space12,
-                          s.space24,
-                          s.space16,
+                      child: FilledButton(
+                        onPressed: () => _openSeatMap(context),
+                        style: FilledButton.styleFrom(
+                          shape: const StadiumBorder(),
+                          minimumSize: const Size.fromHeight(52),
                         ),
-                        child: Row(
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'From',
-                                    style: textTheme.labelMedium?.copyWith(
-                                      color: c.inkMuted,
-                                    ),
-                                  ),
-                                  Text(
-                                    StageFormatters.bdt(minPrice),
-                                    style: StageTypography.tabular(
-                                      textTheme.titleMedium?.copyWith(
-                                        color: c.inkPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            SizedBox(width: s.space16),
-                            Expanded(
-                              flex: 2,
-                              child: FilledButton(
-                                onPressed: () => _openSeatMap(context),
-                                child: const Text('Select seats'),
-                              ),
-                            ),
+                            Text('Pick your spot'),
+                            SizedBox(width: 8),
+                            Icon(Icons.arrow_forward_rounded, size: 18),
                           ],
                         ),
                       ),
@@ -449,20 +425,16 @@ class _HeroPassCard extends StatelessWidget {
   }
 }
 
-class _TierDemandStrip extends StatelessWidget {
-  const _TierDemandStrip({
+class _MinimalTierLine extends StatelessWidget {
+  const _MinimalTierLine({
     required this.tier,
     required this.priceBdt,
-    required this.fillFraction,
     this.available,
-    this.total,
   });
 
   final Tier tier;
   final int priceBdt;
-  final double fillFraction;
   final int? available;
-  final int? total;
 
   @override
   Widget build(BuildContext context) {
@@ -471,57 +443,46 @@ class _TierDemandStrip extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final tierColor = SeatMapBuffers.colorForTier(c, tier);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(color: tierColor, shape: BoxShape.circle),
-              child: const SizedBox(width: 8, height: 8),
-            ),
-            SizedBox(width: s.space8),
-            Expanded(
-              child: Text(
-                tier.label,
-                style: textTheme.titleMedium?.copyWith(color: c.inkPrimary),
-              ),
-            ),
-            if (available != null && total != null) ...[
-              Text(
-                available == 0
-                    ? 'Sold out'
-                    : '${StageFormatters.count(available!)} left',
-                style: StageTypography.tabular(
-                  textTheme.labelMedium?.copyWith(color: c.inkMuted),
-                ),
-              ),
-              SizedBox(width: s.space16),
-            ],
-            Text(
-              StageFormatters.bdt(priceBdt),
-              style: StageTypography.tabular(
-                textTheme.titleMedium?.copyWith(color: c.inkPrimary),
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: s.space8),
-        ClipRSuperellipse(
-          borderRadius: s.pillBorderRadius,
-          child: SizedBox(
-            height: 4,
-            child: ColoredBox(
-              color: c.surfaceRaised,
-              child: FractionallySizedBox(
-                alignment: AlignmentDirectional.centerStart,
-                widthFactor: (1.0 - fillFraction).clamp(0.04, 1.0),
-                child: ColoredBox(color: tierColor),
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: s.space12),
+      child: Row(
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(color: tierColor, shape: BoxShape.circle),
+            child: const SizedBox(width: 8, height: 8),
+          ),
+          SizedBox(width: s.space12),
+          Expanded(
+            child: Text(
+              tier.label,
+              style: textTheme.bodyMedium?.copyWith(
+                color: c.inkPrimary,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
-        ),
-      ],
+          if (available != null) ...[
+            Text(
+              available == 0
+                  ? 'Sold out'
+                  : '${StageFormatters.count(available!)} left',
+              style: StageTypography.tabular(
+                textTheme.labelMedium?.copyWith(color: c.inkMuted),
+              ),
+            ),
+            SizedBox(width: s.space16),
+          ],
+          Text(
+            StageFormatters.bdt(priceBdt),
+            style: StageTypography.tabular(
+              textTheme.bodyMedium?.copyWith(
+                color: c.inkPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
