@@ -6,7 +6,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../domain/seat.dart';
 import '../../../domain/venue.dart';
 
-/// Non-modal grouped conflict banner announcing lost seat(s) with one-tap
+/// Grounded non-modal conflict dock announcing lost seat(s) with one-tap
 /// recovery. Uses [liveRegion] so screen readers announce loss immediately.
 final class ConflictBanner extends StatelessWidget {
   const ConflictBanner({
@@ -36,20 +36,22 @@ final class ConflictBanner extends StatelessWidget {
       container: true,
       label: message,
       child: DecoratedBox(
-        decoration: ShapeDecoration(
+        decoration: BoxDecoration(
           color: c.dangerSurface,
-          shape: s.cardShape(side: BorderSide(color: c.danger, width: 1.5)),
+          border: Border(top: BorderSide(color: c.danger, width: 2.0)),
         ),
         child: Padding(
-          padding: EdgeInsets.all(s.space16),
+          padding: EdgeInsets.fromLTRB(s.space16, s.space12, s.space16, s.space12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.error_outline, color: c.danger, size: 22),
+                  ExcludeSemantics(
+                    child: Icon(Icons.error_outline, color: c.danger, size: 20),
+                  ),
                   SizedBox(width: s.space8),
                   Expanded(
                     child: Text(
@@ -63,17 +65,16 @@ final class ConflictBanner extends StatelessWidget {
                 ],
               ),
               SizedBox(height: s.space12),
-              Wrap(
-                spacing: s.space8,
-                runSpacing: s.space8,
+              Row(
                 children: [
-                  FilledButton(
-                    onPressed: onFindSimilar,
-                    child: const Text('Find similar'),
-                  ),
                   TextButton(
                     onPressed: onDismiss,
                     child: const Text('Dismiss'),
+                  ),
+                  const Spacer(),
+                  FilledButton(
+                    onPressed: onFindSimilar,
+                    child: const Text('Find similar'),
                   ),
                 ],
               ),

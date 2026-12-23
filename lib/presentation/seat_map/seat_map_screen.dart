@@ -555,15 +555,7 @@ class _LoadedMapBody extends ConsumerWidget {
         legendStrip,
         Expanded(child: mapArea),
         if (hasCallout)
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              s.space12,
-              s.space8,
-              s.space12,
-              s.space12,
-            ),
-            child: activeCallout,
-          )
+          activeCallout
         else
           SelectionSummaryPanel(
             summary: summary,
