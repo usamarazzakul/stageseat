@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/stage_colors.dart';
 import '../../../app/theme/stage_shapes.dart';
-import '../../../core/constants.dart';
 
-/// Sleek grouped floating map control pill: Zoom in, Zoom out, and Reset view.
-/// Every icon keeps a full 48x48 dp touch target with semantic tooltips.
+/// Compact floating map control pill: Zoom in, Zoom out, and Reset view.
 final class MapZoomControls extends StatelessWidget {
   const MapZoomControls({
     required this.onZoomIn,
@@ -27,7 +25,9 @@ final class MapZoomControls extends StatelessWidget {
     return DecoratedBox(
       decoration: ShapeDecoration(
         color: c.surfaceBase,
-        shape: s.innerShape(side: BorderSide(color: c.lineInteractive)),
+        shape: s.innerShape(
+          side: BorderSide(color: c.lineInteractive, width: hairline),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -65,7 +65,7 @@ class _PillDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(color: color),
-      child: SizedBox(width: 28, height: thickness),
+      child: SizedBox(width: 20, height: thickness),
     );
   }
 }
@@ -89,15 +89,15 @@ class _ControlIcon extends StatelessWidget {
       onPressed: onPressed,
       tooltip: tooltip,
       padding: EdgeInsets.zero,
+      visualDensity: VisualDensity.compact,
       style: IconButton.styleFrom(
         foregroundColor: c.inkPrimary,
-        minimumSize: const Size(
-          AppConstants.minTouchTarget,
-          AppConstants.minTouchTarget,
-        ),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        minimumSize: const Size(38, 38),
+        fixedSize: const Size(38, 38),
         shape: s.innerShape(),
       ),
-      icon: Icon(icon, size: 20),
+      icon: Icon(icon, size: 18),
     );
   }
 }
