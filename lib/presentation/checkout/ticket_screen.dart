@@ -13,6 +13,7 @@ import '../../core/constants.dart';
 import '../../core/result.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/saved_ticket.dart';
+import '../shared/tilt_3d_card.dart';
 import '../state/checkout_notifier.dart';
 import '../state/saved_tickets_provider.dart';
 import '../state/venue_providers.dart';
@@ -168,23 +169,26 @@ class _TicketScreenState extends ConsumerState<TicketScreen>
                             ),
                             SizedBox(height: s.space20),
                           ],
-                          RepaintBoundary(
-                            key: _ticketKey,
-                            child: ColoredBox(
-                              color: c.voidCanvas,
-                              child: Padding(
-                                padding: EdgeInsets.all(s.space4),
-                                child: DecoratedBox(
-                                  decoration: ShapeDecoration(
-                                    color: c.surfaceBase,
-                                    shape: s.cardShape(
-                                      side: BorderSide(
-                                        color: c.lineDecorative,
-                                        width: hairline,
+                          Tilt3DCard(
+                            maxAngleRad: 0.065,
+                            child: RepaintBoundary(
+                              key: _ticketKey,
+                              child: ColoredBox(
+                                color: c.voidCanvas,
+                                child: Padding(
+                                  padding: EdgeInsets.all(s.space4),
+                                  child: DecoratedBox(
+                                    decoration: ShapeDecoration(
+                                      color: c.surfaceBase,
+                                      shape: s.cardShape(
+                                        side: BorderSide(
+                                          color: c.lineInteractive,
+                                          width: hairline,
+                                        ),
                                       ),
                                     ),
+                                    child: _TicketPassBody(ticket: t),
                                   ),
-                                  child: _TicketPassBody(ticket: t),
                                 ),
                               ),
                             ),
