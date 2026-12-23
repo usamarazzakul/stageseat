@@ -80,7 +80,9 @@ class _PaymentGatewayScreenState extends ConsumerState<PaymentGatewayScreen> {
     }
     setState(() => _error = null);
     haptics.fire(StageHapticEvent.commit, enabled: hEnabled);
-    ref.read(checkoutProvider.notifier).confirmBooking();
+    ref.read(checkoutProvider.notifier).confirmBooking(
+      paymentMethodLabel: widget.method.label,
+    );
   }
 
   @override

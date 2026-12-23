@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,7 +12,9 @@ import '../../core/utils/formatters.dart';
 import '../../domain/tier.dart';
 import '../seat_map/seat_map_buffers.dart';
 import '../seat_map/seat_map_screen.dart';
+import '../state/saved_tickets_provider.dart';
 import '../state/venue_providers.dart';
+import '../tickets/my_tickets_screen.dart';
 
 /// Landing event screen rendered immediately on frame 1 while the venue JSON
 /// parses on a background isolate.
@@ -62,6 +66,9 @@ class _EventScreenState extends ConsumerState<EventScreen>
     final textTheme = Theme.of(context).textTheme;
     final venue = ref.watch(loadedVenueProvider);
     final availability = ref.watch(tierAvailabilityProvider);
+    final savedCount = ref.watch(
+      savedTicketsProvider.select((s) => s.value?.length ?? 0),
+    );
 
     final eventTitle = StageFormatters.cleanDisplayTitle(
       venue?.meta.event ?? AppConstants.fallbackEventTitle,
@@ -112,28 +119,55 @@ class _EventScreenState extends ConsumerState<EventScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              SizedBox(height: s.space24),
-                              DecoratedBox(
-                                decoration: ShapeDecoration(
-                                  color: c.surfaceRaised,
-                                  shape: StadiumBorder(
-                                    side: BorderSide(color: c.lineInteractive),
-                                  ),
-                                ),
-                                child: Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: s.space12,
-                                    vertical: s.space8,
-                                  ),
-                                  child: Text(
-                                    AppConstants.appName.toUpperCase(),
-                                    style: textTheme.labelMedium?.copyWith(
-                                      color: c.accentText,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 1.4,
+                              SizedBox(height: s.space12),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  DecoratedBox(
+                                    decoration: ShapeDecoration(
+                                      color: c.surfaceRaised,
+                                      shape: StadiumBorder(
+                                        side: BorderSide(
+                                          color: c.lineInteractive,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: s.space12,
+                                        vertical: s.space8,
+                                      ),
+                                      child: Text(
+                                        AppConstants.appName.toUpperCase(),
+                                        style: textTheme.labelMedium?.copyWith(
+                                          color: c.accentText,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 1.4,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
+                                  OutlinedButton.icon(
+                                    onPressed: () => unawaited(
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) =>
+                                              const MyTicketsScreen(),
+                                        ),
+                                      ),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.receipt_long_outlined,
+                                      size: 18,
+                                    ),
+                                    label: Text(
+                                      savedCount > 0
+                                          ? 'My tickets ($savedCount)'
+                                          : 'My tickets',
+                                    ),
+                                  ),
+                                ],
                               ),
                               SizedBox(height: s.space20),
                               Hero(
