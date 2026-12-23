@@ -18,8 +18,10 @@ import '../../domain/venue.dart';
 import '../checkout/checkout_screen.dart';
 import '../state/conflict_notifier.dart';
 import '../state/map_filter_notifier.dart';
+import '../state/saved_tickets_provider.dart';
 import '../state/selection_notifier.dart';
 import '../state/venue_providers.dart';
+import '../tickets/my_tickets_screen.dart';
 import 'canvas_transform.dart';
 import 'seat_map_canvas.dart';
 import 'widgets/accessible_seat_picker_sheet.dart';
@@ -303,10 +305,17 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen>
           ),
         ),
         actions: [
-          IconButton(
-            onPressed: _resetCamera,
-            tooltip: 'Reset map view',
-            icon: const Icon(Icons.fit_screen),
+          _MyTicketsAction(
+            count: ref.watch(
+              savedTicketsProvider.select((s) => s.value?.length ?? 0),
+            ),
+            onPressed: () => unawaited(
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const MyTicketsScreen(),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -441,6 +450,7 @@ class _LoadedMapBody extends ConsumerWidget {
             child: MapZoomControls(
               onZoomIn: onZoomIn,
               onZoomOut: onZoomOut,
+              onReset: onResetCamera,
             ),
           ),
       ],
@@ -561,6 +571,31 @@ class _LoadedMapBody extends ConsumerWidget {
                 ),
         ),
       ],
+    );
+  }
+}
+
+class _MyTicketsAction extends StatelessWidget {
+  const _MyTicketsAction({required this.count, required this.onPressed});
+
+  final int count;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = StageColors.of(context);
+    final label = count > 0 ? 'My tickets ($count)' : 'My tickets';
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: label,
+      icon: count > 0
+          ? Badge.count(
+              count: count,
+              backgroundColor: c.accent,
+              textColor: c.onAccent,
+              child: const Icon(Icons.receipt_long_outlined),
+            )
+          : const Icon(Icons.receipt_long_outlined),
     );
   }
 }

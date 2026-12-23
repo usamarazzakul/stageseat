@@ -4,21 +4,25 @@ import '../../../app/theme/stage_colors.dart';
 import '../../../app/theme/stage_shapes.dart';
 import '../../../core/constants.dart';
 
-/// Compact floating zoom-in and zoom-out pill with 48 dp touch targets.
+/// Sleek grouped floating map control pill: Zoom in, Zoom out, and Reset view.
+/// Every icon keeps a full 48x48 dp touch target with semantic tooltips.
 final class MapZoomControls extends StatelessWidget {
   const MapZoomControls({
     required this.onZoomIn,
     required this.onZoomOut,
+    required this.onReset,
     super.key,
   });
 
   final VoidCallback onZoomIn;
   final VoidCallback onZoomOut;
+  final VoidCallback onReset;
 
   @override
   Widget build(BuildContext context) {
     final c = StageColors.of(context);
     final s = StageShapes.of(context);
+    final hairline = StageShapes.hairlineWidth(context);
 
     return DecoratedBox(
       decoration: ShapeDecoration(
@@ -28,19 +32,22 @@ final class MapZoomControls extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _ZoomButton(
-            icon: Icons.add,
+          _ControlIcon(
+            icon: Icons.add_rounded,
             tooltip: 'Zoom in',
             onPressed: onZoomIn,
           ),
-          DecoratedBox(
-            decoration: BoxDecoration(color: c.lineDecorative),
-            child: const SizedBox(width: 32, height: 1),
-          ),
-          _ZoomButton(
-            icon: Icons.remove,
+          _PillDivider(color: c.lineDecorative, thickness: hairline),
+          _ControlIcon(
+            icon: Icons.remove_rounded,
             tooltip: 'Zoom out',
             onPressed: onZoomOut,
+          ),
+          _PillDivider(color: c.lineDecorative, thickness: hairline),
+          _ControlIcon(
+            icon: Icons.center_focus_strong_rounded,
+            tooltip: 'Reset map view',
+            onPressed: onReset,
           ),
         ],
       ),
@@ -48,8 +55,23 @@ final class MapZoomControls extends StatelessWidget {
   }
 }
 
-class _ZoomButton extends StatelessWidget {
-  const _ZoomButton({
+class _PillDivider extends StatelessWidget {
+  const _PillDivider({required this.color, required this.thickness});
+
+  final Color color;
+  final double thickness;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(color: color),
+      child: SizedBox(width: 28, height: thickness),
+    );
+  }
+}
+
+class _ControlIcon extends StatelessWidget {
+  const _ControlIcon({
     required this.icon,
     required this.tooltip,
     required this.onPressed,
@@ -66,6 +88,7 @@ class _ZoomButton extends StatelessWidget {
     return IconButton(
       onPressed: onPressed,
       tooltip: tooltip,
+      padding: EdgeInsets.zero,
       style: IconButton.styleFrom(
         foregroundColor: c.inkPrimary,
         minimumSize: const Size(
@@ -74,7 +97,7 @@ class _ZoomButton extends StatelessWidget {
         ),
         shape: s.innerShape(),
       ),
-      icon: Icon(icon, size: 22),
+      icon: Icon(icon, size: 20),
     );
   }
 }
