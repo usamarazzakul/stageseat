@@ -10,8 +10,9 @@ import '../../../domain/tier.dart';
 import '../../../domain/venue.dart';
 import '../seat_map_buffers.dart';
 
-/// Unified arena pass-rail legend: one calm tonal bar with vertical hairlines
-/// and colored pass-strip accents instead of competing boxed tiles.
+/// Clean, open typographic tier legend directly on the dark canvas.
+/// Unselected items sit borderless with zero box clutter; only the active
+/// filter elevates into a crisp tinted pill.
 final class TierLegendBar extends StatelessWidget {
   const TierLegendBar({
     required this.venue,
@@ -36,64 +37,43 @@ final class TierLegendBar extends StatelessWidget {
     final s = StageShapes.of(context);
     final hairline = StageShapes.hairlineWidth(context);
 
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: s.space12),
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: c.surfaceBase,
-          shape: s.innerShape(
-            side: BorderSide(color: c.lineDecorative, width: hairline),
-          ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: c.lineDecorative, width: hairline),
         ),
-        child: ClipRSuperellipse(
-          borderRadius: s.innerBorderRadius,
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final tier in Tier.values) ...[
-                  Expanded(
-                    child: _TierSegment(
-                      tier: tier,
-                      priceBdt: venue.priceFor(tier),
-                      availableCount: availability?.availableFor(tier) ?? 0,
-                      selected: highlightedTier == tier,
-                      dimmed:
-                          highlightedTier != null && highlightedTier != tier,
-                      onTap: () => onToggleTier(tier),
-                    ),
-                  ),
-                  _VerticalHairline(color: c.lineDecorative, width: hairline),
-                ],
-                _AccessibleSegment(
-                  selected: accessibleOnly,
-                  onTap: onToggleAccessible,
-                  color: c.info,
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(s.space12, s.space4, s.space8, s.space8),
+        child: Row(
+          children: [
+            for (final tier in Tier.values) ...[
+              Expanded(
+                child: _TierItem(
+                  tier: tier,
+                  priceBdt: venue.priceFor(tier),
+                  availableCount: availability?.availableFor(tier) ?? 0,
+                  selected: highlightedTier == tier,
+                  dimmed: highlightedTier != null && highlightedTier != tier,
+                  onTap: () => onToggleTier(tier),
                 ),
-              ],
+              ),
+              SizedBox(width: s.space4),
+            ],
+            _AccessibleToggle(
+              selected: accessibleOnly,
+              onTap: onToggleAccessible,
+              color: c.info,
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _VerticalHairline extends StatelessWidget {
-  const _VerticalHairline({required this.color, required this.width});
-
-  final Color color;
-  final double width;
-
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: color,
-    child: SizedBox(width: width),
-  );
-}
-
-class _TierSegment extends StatelessWidget {
-  const _TierSegment({
+class _TierItem extends StatelessWidget {
+  const _TierItem({
     required this.tier,
     required this.priceBdt,
     required this.availableCount,
@@ -116,12 +96,6 @@ class _TierSegment extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final soldOut = availableCount == 0;
     final tierColor = SeatMapBuffers.colorForTier(c, tier);
-    final labelColor = soldOut
-        ? c.inkMuted
-        : (dimmed ? c.inkMuted : c.inkPrimary);
-    final priceColor = soldOut
-        ? c.inkMuted
-        : (selected ? c.inkPrimary : c.inkSecondary);
 
     return Semantics(
       button: true,
@@ -132,21 +106,19 @@ class _TierSegment extends StatelessWidget {
           '${soldOut ? 'Sold out' : '$availableCount left'}',
       child: InkWell(
         onTap: soldOut ? null : onTap,
+        customBorder: s.innerShape(),
         child: ConstrainedBox(
           constraints: const BoxConstraints(
             minHeight: AppConstants.minTouchTarget,
           ),
           child: ExcludeSemantics(
             child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: selected ? c.surfaceRaised : c.surfaceBase,
-                border: Border(
-                  top: BorderSide(
-                    color: soldOut
-                        ? c.seatSold
-                        : (selected ? tierColor : tierColor),
-                    width: selected ? 3.5 : 2.0,
-                  ),
+              decoration: ShapeDecoration(
+                color: selected ? c.surfaceRaised : Colors.transparent,
+                shape: s.innerShape(
+                  side: selected
+                      ? BorderSide(color: tierColor, width: 1.25)
+                      : BorderSide.none,
                 ),
               ),
               child: Padding(
@@ -155,28 +127,46 @@ class _TierSegment extends StatelessWidget {
                   vertical: s.space8,
                 ),
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
                       tier.label,
                       textAlign: TextAlign.center,
                       style: textTheme.labelMedium?.copyWith(
-                        color: labelColor,
+                        color: soldOut || dimmed ? c.inkMuted : c.inkPrimary,
                         fontWeight: selected
                             ? FontWeight.w700
-                            : FontWeight.w600,
+                            : FontWeight.w500,
                         decoration: soldOut ? TextDecoration.lineThrough : null,
                       ),
                     ),
                     SizedBox(height: s.space4 / 2),
-                    Text(
-                      soldOut
-                          ? 'Out'
-                          : StageFormatters.bdtCompact(priceBdt),
-                      textAlign: TextAlign.center,
-                      style: StageTypography.tabular(
-                        textTheme.labelMedium?.copyWith(color: priceColor),
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: soldOut
+                                ? c.seatSold
+                                : (dimmed ? c.lineInteractive : tierColor),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const SizedBox(width: 7, height: 7),
+                        ),
+                        SizedBox(width: s.space4),
+                        Text(
+                          soldOut
+                              ? 'Out'
+                              : StageFormatters.bdtCompact(priceBdt),
+                          style: StageTypography.tabular(
+                            textTheme.labelMedium?.copyWith(
+                              color: selected ? c.inkPrimary : c.inkMuted,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -189,8 +179,8 @@ class _TierSegment extends StatelessWidget {
   }
 }
 
-class _AccessibleSegment extends StatelessWidget {
-  const _AccessibleSegment({
+class _AccessibleToggle extends StatelessWidget {
+  const _AccessibleToggle({
     required this.selected,
     required this.onTap,
     required this.color,
@@ -203,43 +193,26 @@ class _AccessibleSegment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = StageColors.of(context);
-    final s = StageShapes.of(context);
-
     return Semantics(
       button: true,
       selected: selected,
       label: 'Filter accessible seats',
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: AppConstants.minTouchTarget,
-            minHeight: AppConstants.minTouchTarget,
+      child: IconButton(
+        onPressed: onTap,
+        tooltip: 'Accessible seats',
+        style: IconButton.styleFrom(
+          backgroundColor: selected ? c.surfaceRaised : Colors.transparent,
+          foregroundColor: selected ? color : c.inkSecondary,
+          side: selected
+              ? BorderSide(color: color, width: 1.25)
+              : BorderSide.none,
+          minimumSize: const Size(
+            AppConstants.minTouchTarget,
+            AppConstants.minTouchTarget,
           ),
-          child: ExcludeSemantics(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: selected ? c.surfaceRaised : c.surfaceBase,
-                border: Border(
-                  top: BorderSide(
-                    color: selected ? color : Colors.transparent,
-                    width: 3.5,
-                  ),
-                ),
-              ),
-              child: Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: s.space8),
-                  child: Icon(
-                    Icons.accessible_rounded,
-                    size: 20,
-                    color: selected ? color : c.inkSecondary,
-                  ),
-                ),
-              ),
-            ),
-          ),
+          shape: const CircleBorder(),
         ),
+        icon: const Icon(Icons.accessible_rounded, size: 20),
       ),
     );
   }
