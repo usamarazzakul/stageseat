@@ -12,6 +12,8 @@ abstract final class StageFormatters {
 
   static String bdtCompact(int amount) => '৳${_bdtFormat.format(amount)}';
 
+  static String count(int value) => _bdtFormat.format(value);
+
   static String bdtDelta(int delta) {
     final sign = delta >= 0 ? '+' : '-';
     return '$sign${bdt(delta.abs())}';

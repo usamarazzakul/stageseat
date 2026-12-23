@@ -21,6 +21,9 @@ class StageColors extends ThemeExtension<StageColors> {
     required this.accentGlow,
     required this.stageGlowWarm,
     required this.stageGlowCool,
+    required this.beamMagenta,
+    required this.beamIris,
+    required this.beamAmber,
     required this.previewFill,
     required this.scrim,
     required this.scrimHeavy,
@@ -57,6 +60,9 @@ class StageColors extends ThemeExtension<StageColors> {
   final Color accentGlow;
   final Color stageGlowWarm;
   final Color stageGlowCool;
+  final Color beamMagenta;
+  final Color beamIris;
+  final Color beamAmber;
   final Color previewFill;
   final Color scrim;
   final Color scrimHeavy;
@@ -93,6 +99,9 @@ class StageColors extends ThemeExtension<StageColors> {
     accentGlow: Primitives.magentaGlow28,
     stageGlowWarm: Primitives.stageLight18,
     stageGlowCool: Primitives.stageLight08,
+    beamMagenta: Primitives.beamMagenta16,
+    beamIris: Primitives.beamIris12,
+    beamAmber: Primitives.beamAmber08,
     previewFill: Primitives.previewFill32,
     scrim: Primitives.scrim65,
     scrimHeavy: Primitives.scrim82,
@@ -137,6 +146,9 @@ class StageColors extends ThemeExtension<StageColors> {
     accentGlow: accentGlow,
     stageGlowWarm: stageGlowWarm,
     stageGlowCool: stageGlowCool,
+    beamMagenta: beamMagenta,
+    beamIris: beamIris,
+    beamAmber: beamAmber,
     previewFill: previewFill,
     scrim: scrim,
     scrimHeavy: scrimHeavy,
@@ -178,6 +190,9 @@ class StageColors extends ThemeExtension<StageColors> {
       accentGlow: lc(accentGlow, other.accentGlow),
       stageGlowWarm: lc(stageGlowWarm, other.stageGlowWarm),
       stageGlowCool: lc(stageGlowCool, other.stageGlowCool),
+      beamMagenta: lc(beamMagenta, other.beamMagenta),
+      beamIris: lc(beamIris, other.beamIris),
+      beamAmber: lc(beamAmber, other.beamAmber),
       previewFill: lc(previewFill, other.previewFill),
       scrim: lc(scrim, other.scrim),
       scrimHeavy: lc(scrimHeavy, other.scrimHeavy),

@@ -43,6 +43,9 @@ abstract final class Primitives {
   static const magentaGlow28 = Color(0x47FF3D8B);
   static const stageLight18 = Color(0x2EFF3D8B);
   static const stageLight08 = Color(0x14DEC8FF);
+  static const beamMagenta16 = Color(0x29FF3D8B);
+  static const beamIris12 = Color(0x1FDEC8FF);
+  static const beamAmber08 = Color(0x14F0B840);
   static const scrim65 = Color(0xA6090B10);
   static const scrim82 = Color(0xD1090B10);
   static const previewFill32 = Color(0x52FF7EB2);

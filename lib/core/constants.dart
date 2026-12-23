@@ -3,6 +3,7 @@
 abstract final class AppConstants {
   static const appName = 'StageSeat';
   static const venueAssetPath = 'assets/stageseat-venue.json';
+  static const heroImagePath = 'assets/images/hero_arena.jpg';
   static const spaceGroteskLicensePath =
       'assets/fonts/licenses/SpaceGrotesk-OFL.txt';
   static const interLicensePath = 'assets/fonts/licenses/Inter-OFL.txt';

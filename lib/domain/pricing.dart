@@ -83,10 +83,11 @@ PricingSummary computePricing(Venue venue, List<String> selectedIds) {
   );
 }
 
-/// Derived availability counts per tier and venue-wide.
+  // Derived availability counts per tier and venue-wide.
 final class TierAvailability {
   const TierAvailability({
     required this.availableByTier,
+    required this.totalByTier,
     required this.accessibleByTier,
     required this.totalAvailable,
     required this.totalSold,
@@ -94,13 +95,20 @@ final class TierAvailability {
   });
 
   final Map<Tier, int> availableByTier;
+  final Map<Tier, int> totalByTier;
   final Map<Tier, int> accessibleByTier;
   final int totalAvailable;
   final int totalSold;
   final int totalBlocked;
 
   int availableFor(Tier tier) => availableByTier[tier] ?? 0;
+  int totalFor(Tier tier) => totalByTier[tier] ?? 0;
   int accessibleFor(Tier tier) => accessibleByTier[tier] ?? 0;
+  double fillFractionFor(Tier tier) {
+    final total = totalFor(tier);
+    if (total <= 0) return 0;
+    return ((total - availableFor(tier)) / total).clamp(0.0, 1.0);
+  }
   bool isTierSoldOut(Tier tier) => availableFor(tier) == 0;
   bool get isVenueSoldOut => totalAvailable == 0;
 
@@ -109,12 +117,14 @@ final class TierAvailability {
     int Function(int index) statusCodeOf,
   ) {
     final avail = {for (final t in Tier.values) t: 0};
+    final totals = {for (final t in Tier.values) t: 0};
     final access = {for (final t in Tier.values) t: 0};
     var totalAvail = 0;
     var totalSold = 0;
     var totalBlocked = 0;
 
     for (final s in venue.seats) {
+      totals[s.tier] = (totals[s.tier] ?? 0) + 1;
       final st = SeatStatus.fromCode(statusCodeOf(s.index));
       switch (st) {
         case SeatStatus.available:
@@ -132,6 +142,7 @@ final class TierAvailability {
 
     return TierAvailability(
       availableByTier: Map.unmodifiable(avail),
+      totalByTier: Map.unmodifiable(totals),
       accessibleByTier: Map.unmodifiable(access),
       totalAvailable: totalAvail,
       totalSold: totalSold,
