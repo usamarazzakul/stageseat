@@ -29,6 +29,8 @@ enum Failure {
   limitReached,
   alreadySoldOut,
   conflictAtConfirm,
+  ticketSaveFailed,
+  imageSaveFailed,
 }
 
 extension FailureCopy on Failure {
@@ -39,5 +41,7 @@ extension FailureCopy on Failure {
     Failure.limitReached => 'Seat selection limit reached.',
     Failure.alreadySoldOut => 'Sold out — no seats remaining.',
     Failure.conflictAtConfirm => 'Some of your seats were just taken.',
+    Failure.ticketSaveFailed => 'Could not save receipt on this device.',
+    Failure.imageSaveFailed => 'Could not save ticket image.',
   };
 }

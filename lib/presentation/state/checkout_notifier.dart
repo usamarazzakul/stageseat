@@ -7,8 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/clock_provider.dart';
 import '../../core/result.dart';
 import '../../domain/pricing.dart';
+import '../../domain/saved_ticket.dart';
 import '../../domain/seat.dart';
 import 'conflict_notifier.dart';
+import 'saved_tickets_provider.dart';
 import 'selection_notifier.dart';
 import 'venue_providers.dart';
 
@@ -69,14 +71,17 @@ final class CheckoutNotifier extends Notifier<CheckoutState> {
   @override
   CheckoutState build() => const CheckoutState();
 
-  /// Triggers an atomic all-or-nothing booking confirmation.
-  /// Returns void so callers never silently drop a Future.
-  void confirmBooking() {
+  /// Triggers an atomic all-or-nothing booking confirmation and saves the
+  /// receipt locally. Returns void so callers never silently drop a Future.
+  void confirmBooking({String? paymentMethodLabel}) {
     if (state.isConfirming) return;
-    unawaited(_runConfirm().catchError(_handleError));
+    unawaited(
+      _runConfirm(paymentMethodLabel: paymentMethodLabel)
+          .catchError(_handleError),
+    );
   }
 
-  Future<void> _runConfirm() async {
+  Future<void> _runConfirm({String? paymentMethodLabel}) async {
     final venue = ref.read(loadedVenueProvider);
     final store = ref.read(venueStatusStoreProvider);
     final selectedIds = ref.read(selectionProvider).selectedIds;
@@ -106,16 +111,38 @@ final class CheckoutNotifier extends Notifier<CheckoutState> {
         final code = _generateCode(ref.read(randomProvider));
         ref.read(selectionProvider.notifier).clear();
         ref.read(conflictProvider.notifier).dismiss();
+        final booked = BookedTicket(
+          bookingCode: code,
+          eventName: venue.meta.event,
+          venueName: venue.meta.venue,
+          eventDateUtc: venue.meta.dateUtc,
+          bookedAtUtc: now,
+          summary: summary,
+        );
+        final saved = SavedTicket(
+          bookingCode: code,
+          eventName: venue.meta.event,
+          venueName: venue.meta.venue,
+          eventDateUtc: venue.meta.dateUtc,
+          bookedAtUtc: now,
+          totalBdt: summary.totalBdt,
+          paymentMethodLabel: paymentMethodLabel,
+          seats: List.unmodifiable([
+            for (final seat in summary.selectedSeats)
+              SavedTicketSeat(
+                id: seat.id,
+                section: seat.section,
+                row: seat.row,
+                number: seat.number,
+                tierLabel: seat.tier.label,
+                priceBdt: venue.priceFor(seat.tier),
+              ),
+          ]),
+        );
+        unawaited(ref.read(savedTicketsProvider.notifier).save(saved));
         state = CheckoutState(
           isConfirming: false,
-          ticket: BookedTicket(
-            bookingCode: code,
-            eventName: venue.meta.event,
-            venueName: venue.meta.venue,
-            eventDateUtc: venue.meta.dateUtc,
-            bookedAtUtc: now,
-            summary: summary,
-          ),
+          ticket: booked,
           attemptSeq: state.attemptSeq + 1,
         );
       case Err<List<String>>(:final failure):
