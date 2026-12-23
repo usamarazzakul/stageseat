@@ -114,6 +114,32 @@ flutter build apk --release
 | Custom static gates | `0` failures (theme token confinement, domain purity, painter hygiene, Riverpod 3.x discipline, accessibility bans) |
 | `flutter-unslop` | `5/100` (`designed`) |
 
+## Technical Notes
+
+### 1. Seat Map Rendering & Rejected Alternative
+- **Chosen approach:** Two-layer `CustomPainter` inside `InteractiveViewer` separated into independent `RepaintBoundary` layers:
+  - **Static layer** (`SeatMapStaticPainter`): draws all 2,880 seats from compact `Float32List` positions and `Uint8List` statuses via batched `Canvas.drawRawPoints`, measure-fitted aisle labels, and LOD tiers — repaints only when `VenueStatusStore.statusRevision` increments or the zoom LOD bucket changes (zero widget-tree rebuilds).
+  - **Dynamic layer** (`SeatMapDynamicPainter`): draws selected seat rings/checks, ghost previews, just-sold flashes, and conflict pulse rings — driven directly by `AnimationController`s passed as `repaint:` `Listenable`s.
+- **Hit testing:** One shared `CanvasTransform` (`toCanvas` / `toLogical` exact inverses) feeds both painters and a `20 × 20` spatial hash grid (`O(1)` cell lookup picking the nearest seat within radius).
+- **Rejected alternative:** Widget-per-seat (`Stack` / `GridView` of 2,880 widgets), rejected for element/render-object overhead and layout/rebuild churn during pinch-zoom and live sales. A pre-rendered bitmap was also rejected due to blurry zoom and awkward per-seat live updates.
+
+### 2. Conflict Handling & Atomic Booking
+- `DemandSimulator` (injectable `Random` + `Clock`, O(1) swap-remove pool) sells random available seats every 2–4 s and pauses cleanly when backgrounded or off-route (never bursting missed ticks).
+- If a selected seat sells, `VenueStatusStore` removes it, pulses the seat on the dynamic layer, announces the loss via `liveRegion`, and shows one grouped dock with **Find similar** and **Dismiss**.
+- At payment confirmation, `confirmBookingAtomic()` re-validates every seat all-or-nothing — zero partial tickets are ever created, and a `barrierDismissible: false` dialog handles `Back to map`, `Continue with remaining`, and explicit dismissal distinctly.
+
+### 3. Signature Moment — *Best Seats Together*
+- Pure-Dart `seat_finder.dart` scans consecutive same-section, same-row available seats (never crossing aisles), scores windows by distance to stage center `(600, 55)`, animates the camera there, and renders a ghost preview with one-tap acceptance.
+- The exact same finder powers **Find similar** conflict recovery (prioritizing row adjacency to remaining selections, with tier fallback showing explicit BDT price deltas).
+
+### 4. AI Usage (Honest Statement)
+- **AI-assisted:** Planning and design-system contrast checks, scaffolding boilerplate files, static verification gates, unit/widget test drafts, concert hero artwork & app icon generation, and iterative visual polish review.
+- **Owned & reviewed:** Architecture decisions (Riverpod 3.x + `VenueStatusStore` + two-layer painter), real-device Samsung S22 visual QA & feedback iterations (label overlap, tier legend redesign, payment gateway flow, compact map controls, release packaging), and final verification.
+
+## Release Download
+
+Grab the latest signed Android APK (`StageSeat-release.apk`) and `SHA256.txt` from the [GitHub Releases](https://github.com/usamarazzakul/stageseat/releases) page (`v1.0.0`).
+
 ## Demo Notice
 
 All event details (`Echoes of Dhaka Live`, `Bashundhara Arena`), seat availability, and payment screens (`bKash`, `Nagad`, `Rocket`, `Card`) are **100% fictional local simulations**. Do not enter real account numbers or PINs in the demo payment gateway.
